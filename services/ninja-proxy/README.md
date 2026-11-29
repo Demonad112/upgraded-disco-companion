@@ -37,6 +37,19 @@ GET /api/character?account=Name-1234&league=runesofaldur&character=Athrynas
 → 504 { "error": "…" }   poe.ninja timed out
 ```
 
+```
+GET /api/pob-link?site=pobbin&id=_f7tT-Q58NvD      site: pobbin | maxroll | poe2db | pastebin | rentry
+→ 200 { "code": "eNr…" }   the raw PoB code behind a build-site link
+→ 400 { "error": "…" }     unknown site or an id outside [A-Za-z0-9_-]{1,40}
+→ 404 { "error": "…" }     the site has no such build
+→ 422 { "error": "…" }     the answer was not a base64url-like code of 100+ characters, or was over 256 KB
+→ 502 / 503 / 504          site failed / busy (Retry-After) / timed out
+```
+
+The upstream URL comes from a fixed table (`SITES` in `api/pob-link.js`), never from the caller, and redirects are
+not followed. poe.ninja's own `/poe2/pob/raw/<id>` answered 403 `cf-mitigated: challenge` on 2026-11-29, so it is not
+in the table. Cached 60 s per site and id, like `/api/character`.
+
 All data is public. No authentication, no secrets, nothing persisted.
 
 ## Deployed at

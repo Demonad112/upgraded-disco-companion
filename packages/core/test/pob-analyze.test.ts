@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { looksLikePobCode, pobCodeGaps } from '../src/pob/analyze.js'
-import { pobSiteLink, readPlayerStats, readPobSnapshotFromCode } from '../src/pob/export.js'
+import { parseBuildSiteLink, pobSiteLink, readPlayerStats, readPobSnapshotFromCode } from '../src/pob/export.js'
 import type { CharModel } from '../src/model/types.js'
 import { mainPayload } from './helpers/main-build.js'
 
@@ -88,5 +88,48 @@ describe('looksLikePobCode and pobSiteLink', () => {
     expect(pobSiteLink('https://rentry.co/abc')).toBe('rentry.co')
     expect(pobSiteLink(code)).toBeNull()
     expect(looksLikePobCode('https://pobb.in/' + 'A'.repeat(120))).toBe(false)
+  })
+})
+
+describe('parseBuildSiteLink', () => {
+  it.each([
+    ['https://pobb.in/_f7tT-Q58NvD', 'pobbin', '_f7tT-Q58NvD'],
+    ['https://pobb.in/pob/_f7tT-Q58NvD', 'pobbin', '_f7tT-Q58NvD'],
+    ['https://maxroll.gg/poe2/pob/d71zlp03', 'maxroll', 'd71zlp03'],
+    ['https://maxroll.gg/poe2/api/pob/d71zlp03', 'maxroll', 'd71zlp03'],
+    ['https://poe2db.tw/pob/YBbCaM3DdT', 'poe2db', 'YBbCaM3DdT'],
+    ['https://poe2db.tw/pob/YBbCaM3DdT/raw', 'poe2db', 'YBbCaM3DdT'],
+    ['https://poe.ninja/poe2/pob/1a2b3c', 'poeninja', '1a2b3c'],
+    ['https://poe.ninja/pob/1a2b3c', 'poeninja', '1a2b3c'],
+    ['https://pastebin.com/AbC12345', 'pastebin', 'AbC12345'],
+    ['https://pastebin.com/raw/AbC12345', 'pastebin', 'AbC12345'],
+    ['https://rentry.co/abcde', 'rentry', 'abcde'],
+    ['https://rentry.co/paste/abcde/raw', 'rentry', 'abcde'],
+  ])('reads %s', (text, site, id) => {
+    expect(parseBuildSiteLink(text)).toEqual({ site, id })
+  })
+
+  it('ignores scheme, www, case, query, hash, trailing slash and surrounding whitespace', () => {
+    const want = { site: 'pobbin', id: '_f7tT-Q58NvD' }
+    expect(parseBuildSiteLink('  pobb.in/_f7tT-Q58NvD\n')).toEqual(want)
+    expect(parseBuildSiteLink('HTTP://WWW.POBB.IN/_f7tT-Q58NvD/')).toEqual(want)
+    expect(parseBuildSiteLink('https://pobb.in/_f7tT-Q58NvD?utm=x&y=1')).toEqual(want)
+    expect(parseBuildSiteLink('https://pobb.in/_f7tT-Q58NvD#top')).toEqual(want)
+  })
+
+  it('rejects codes, junk, other hosts, lookalikes and ids outside the whitelist', () => {
+    expect(parseBuildSiteLink('eNr' + 'A'.repeat(120))).toBeNull()
+    expect(parseBuildSiteLink('')).toBeNull()
+    expect(parseBuildSiteLink('hello world')).toBeNull()
+    expect(parseBuildSiteLink('https://example.com/pob/abc')).toBeNull()
+    expect(parseBuildSiteLink('https://evilpobb.in/abc')).toBeNull()
+    expect(parseBuildSiteLink('https://pobb.in.evil.com/abc')).toBeNull()
+    expect(parseBuildSiteLink('https://pobb.in/')).toBeNull()
+    expect(parseBuildSiteLink('https://pobb.in/a b')).toBeNull()
+    expect(parseBuildSiteLink('https://pobb.in/%2e%2e')).toBeNull()
+    expect(parseBuildSiteLink('https://pobb.in/' + 'a'.repeat(41))).toBeNull()
+    expect(parseBuildSiteLink('https://pobb.in/' + 'a'.repeat(40))).toEqual({ site: 'pobbin', id: 'a'.repeat(40) })
+    expect(parseBuildSiteLink('see https://pobb.in/abc please')).toBeNull()
+    expect(parseBuildSiteLink('https://pobb.in/abc/def')).toBeNull()
   })
 })
