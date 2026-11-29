@@ -10,6 +10,7 @@
 
 import { createServer } from 'node:http'
 import { mainPayloadJson } from './lib/main-payload.mjs'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -17,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const port = Number(process.argv[2] ?? 3211)
 const fixture = await mainPayloadJson()
 
-createServer((req, res) => {
+createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
@@ -55,6 +56,19 @@ createServer((req, res) => {
           "Top-of-ladder sample only. poe.ninja's builds search returns a single page and ignores pagination, so these figures describe the highest-ranked builds matching the filter, not the player population.",
       }),
     )
+    return
+  }
+
+  // Build-site links: any known site and a well-formed id answers with the reference build's PoB code, like the real route.
+  if (url.pathname.startsWith('/api/pob-link')) {
+    const site = url.searchParams.get('site') ?? ''
+    const id = url.searchParams.get('id') ?? ''
+    if (!['pobbin', 'maxroll', 'poe2db', 'pastebin', 'rentry'].includes(site) || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) {
+      res.writeHead(400, { 'content-type': 'application/json' }).end('{"error":"site or id is not valid."}')
+      return
+    }
+    const code = (await readFile(join(here, '../packages/core/test/reference/ninja-default/code.txt'), 'utf8')).trim()
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify({ code }))
     return
   }
 
