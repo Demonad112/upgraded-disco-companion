@@ -75,65 +75,37 @@ export function fetchableSiteLink(text: string): BuildSiteLink | null {
 
 export type CodeResult = { ok: true; code: string } | { ok: false; error: string; cancelled?: boolean }
 
-/**
- * The PoB code behind a build-site link, through the proxy (these hosts send no CORS headers). Retries a busy answer
- * with the same backoff as a profile import. Never throws.
- */
+/** The PoB code behind a build-site link, through the proxy (these hosts send no CORS headers). Busy answers back off like a profile import. Never throws. */
 export async function fetchSiteCode(
   link: BuildSiteLink,
-  opts: { onBusy?: (info: BusyInfo | null) => void; signal?: AbortSignal; original?: string } = {},
+  opts: { onBusy?: (info: BusyInfo | null) => void; signal?: AbortSignal } = {},
 ): Promise<CodeResult> {
   const label = SITE_LABEL[link.site]
-  if (isOffline()) {
-    return { ok: false, error: `You're offline. Open the ${label} link, copy its PoB code, and paste the code here.` }
-  }
-  const url = `${PROXY_BASE}/api/pob-link?site=${encodeURIComponent(link.site)}&id=${encodeURIComponent(link.id)}`
-  let networkRetried = false
+  const copy = `Open the ${label} link, copy its PoB code, and paste the code here.`
+  if (isOffline()) return { ok: false, error: `You're offline. ${copy}` }
+  const url = `${PROXY_BASE}/api/pob-link?site=${link.site}&id=${encodeURIComponent(link.id)}`
   for (let attempt = 0; ; attempt++) {
     let res: Response
     try {
       res = await fetch(url, { signal: opts.signal })
     } catch {
-      if (opts.signal?.aborted) return { ok: false, error: 'Import cancelled.', cancelled: true }
-      if (!networkRetried) {
-        networkRetried = true
-        if (!(await waitSeconds(NETWORK_RETRY_S, opts.signal, () => {}))) return { ok: false, error: 'Import cancelled.', cancelled: true }
-        attempt--
-        continue
-      }
-      return { ok: false, error: `Could not reach ${label}. Open the link, copy its PoB code, and paste the code here.` }
+      return opts.signal?.aborted ? { ok: false, error: 'Import cancelled.', cancelled: true } : { ok: false, error: `Could not reach ${label}. ${copy}` }
     }
+    const body = (await res.json().catch(() => ({}))) as { code?: unknown; error?: unknown }
     if (res.ok) {
       opts.onBusy?.(null)
-      try {
-        const body = (await res.json()) as { code?: unknown }
-        if (typeof body.code === 'string' && looksLikePobCode(body.code)) return { ok: true, code: body.code }
-      } catch {
-        // Falls through to the message below.
-      }
-      return { ok: false, error: `${label} did not return a PoB code. Copy the code from the page and paste it here.` }
+      return typeof body.code === 'string' && looksLikePobCode(body.code) ? { ok: true, code: body.code } : { ok: false, error: `${label} sent no PoB code. ${copy}` }
     }
-    if (res.status === 429 || res.status === 503) {
-      if (attempt >= BACKOFF_SECONDS.length) {
-        opts.onBusy?.(null)
-        return { ok: false, error: `${label} is still busy. Try again in a minute, or paste the code instead.` }
-      }
-      const header = Number(res.headers.get('retry-after'))
-      const seconds = Math.min(MAX_RETRY_AFTER_S, Math.ceil(Number.isFinite(header) && header > 0 ? header : BACKOFF_SECONDS[attempt]))
-      const resumed = await waitSeconds(seconds, opts.signal, (left) =>
-        opts.onBusy?.({ seconds: left, step: attempt + 1, of: BACKOFF_SECONDS.length }),
-      )
-      if (!resumed) return { ok: false, error: 'Import cancelled.', cancelled: true }
-      continue
+    if (res.status !== 429 && res.status !== 503) {
+      return { ok: false, error: typeof body.error === 'string' && body.error ? body.error : `${label} answered ${res.status}. ${copy}` }
     }
-    opts.onBusy?.(null)
-    let message = ''
-    try {
-      message = String(((await res.json()) as { error?: unknown }).error ?? '')
-    } catch {
-      // Keep the generic text.
+    if (attempt >= BACKOFF_SECONDS.length) return { ok: false, error: `${label} is still busy. Try again in a minute. ${copy}` }
+    const header = Number(res.headers.get('retry-after'))
+    const seconds = Math.min(MAX_RETRY_AFTER_S, Math.ceil(header > 0 ? header : BACKOFF_SECONDS[attempt]!))
+    const step = attempt + 1
+    if (!(await waitSeconds(seconds, opts.signal, (left) => opts.onBusy?.({ seconds: left, step, of: BACKOFF_SECONDS.length })))) {
+      return { ok: false, error: 'Import cancelled.', cancelled: true }
     }
-    return { ok: false, error: message || `${label} answered ${res.status}. Copy the code from the page and paste it here.` }
   }
 }
 
@@ -147,11 +119,7 @@ export function findProfileUrl(text: string | null | undefined): string | null {
 
 /** A build-site link (pobb.in, Maxroll…) in free text that the proxy can read. */
 export function findSiteLink(text: string | null | undefined): string | null {
-  for (const word of text?.split(/\s+/) ?? []) {
-    const w = word.replace(/^[("'<]+|[).,;!?"'>]+$/g, '')
-    if (w && fetchableSiteLink(w)) return w
-  }
-  return null
+  return text?.match(/(?:https?:\/\/)?[\w.-]+\/[^\s"'<>)]+/g)?.find((w) => fetchableSiteLink(w)) ?? null
 }
 
 /** The profile URL or build-site link a PWA share (`?url=` / `?text=`) carries, or null. */
