@@ -14,6 +14,7 @@ import { ImportBar, fetchableSiteLink, fetchSiteCode, importProfile, sharedProfi
 import { Skeleton } from '@/components/Skeleton'
 import type { OutlineInput } from '@/components/character/CharacterSheet'
 import { pobLinkFromHash } from '@/lib/pobLink'
+import { HANDOFF_EVENT, consumeStoredHandoff, decodeInlineHandoff, handoffError, handoffHashKind, handoffToImport, type HandoffRead } from '@/lib/ninjaHandoff'
 import { useCharacterHistory } from '@/lib/useCharacterHistory'
 import { CODE_ACCOUNT, recentCharacters, recordRecent, topFixOf } from '@/lib/recentCharacters'
 import { gradeText } from '@/lib/grade'
@@ -250,9 +251,68 @@ export default function Home() {
     }
   }, [setImportBusy])
 
+  // A character handed over from a poe.ninja profile by the userscript or the bookmarklet (lib/ninjaHandoff.ts).
+  const applyHandoff = useCallback(
+    (read: HandoffRead | null) => {
+      if (!read) return
+      if (!read.ok) {
+        setError(handoffError(read.reason))
+        return
+      }
+      void loadResults()
+      void handleResult(handoffToImport(read.handoff))
+    },
+    [handleResult],
+  )
+
+  // The userscript writes the handoff into localStorage and dispatches this event, also into a tab that is already open.
+  useEffect(() => {
+    const onHandoff = () => {
+      let storage: Storage | null = null
+      try {
+        storage = window.localStorage
+      } catch {
+        // Blocked storage: nothing was handed over.
+      }
+      applyHandoff(consumeStoredHandoff(storage))
+    }
+    window.addEventListener(HANDOFF_EVENT, onHandoff)
+    return () => window.removeEventListener(HANDOFF_EVENT, onHandoff)
+  }, [applyHandoff])
+
   // `?import=<poe.ninja URL>` — from the home page's "Re-import" link, a
   // reload, or a shared link. Read here, once per visit to the page.
   useEffect(() => {
+    // `#handoff` (the userscript left it in storage) or `#handoff=<data>` (the bookmarklet). Cleared once read, like
+    // `#pob=`. A `#handoff` with nothing stored yet waits for the userscript's event (the effect above).
+    const handoff = handoffHashKind(window.location.hash)
+    if (handoff) {
+      let cancelled = false
+      void loadResults()
+      try {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+      } catch {
+        // Cosmetic only.
+      }
+      const read: Promise<HandoffRead | null> =
+        handoff.kind === 'inline'
+          ? decodeInlineHandoff(handoff.data)
+          : Promise.resolve().then(() => {
+              // Checked before reading: the entry is removed when read, so a cancelled run must leave it for the next.
+              if (cancelled) return null
+              try {
+                return consumeStoredHandoff(window.localStorage)
+              } catch {
+                return null
+              }
+            })
+      void read.then((r) => {
+        if (!cancelled) applyHandoff(r)
+      })
+      return () => {
+        cancelled = true
+      }
+    }
     // `#pob=<code>`: a shared link (lib/pobLink.ts). Cleared once read, so the hash names the open tab again.
     const linked = pobLinkFromHash(window.location.hash)
     if (linked) {
@@ -308,7 +368,7 @@ export default function Home() {
     return () => {
       cancelled = true
     }
-  }, [handleResult])
+  }, [handleResult, applyHandoff])
 
   const a = analysis
   const collapsed = Boolean(a || busy)
