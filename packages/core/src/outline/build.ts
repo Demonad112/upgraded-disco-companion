@@ -14,6 +14,7 @@ import { bossLabel, humaniseCondition, multiplierLabel, readPobConfig, readPobIn
 import { parsePobItemText, resolveRange, snapshotEquipment, type ParsedPobItem } from '../pob/items.js'
 import { readPobMainSkill } from '../pob/main-skill.js'
 import { readPobSkillGroups } from '../pob/skill-groups.js'
+import { groupFullDps, matchFullDps } from '../pob/full-dps.js'
 import { activeConfigSet, activeItemSet, activeSkillSet, activeSpec, splitTree, type PobItem, type PobSnapshot } from '../pob/snapshot.js'
 import type { OutlineNinjaFill } from './ninja-fill.js'
 import type {
@@ -205,17 +206,13 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
     damageMix: mixField('damageMix', 'Damage mix', main ? [main.name] : []),
   }
 
-  const fullDps = new Map<string, number>()
-  for (const row of snap.fullDpsSkills) {
-    if (row.value === null) continue
-    fullDps.set(row.stat.replace(/^\d+x /, ''), row.value)
-  }
+  const fullDps = matchFullDps(snap)
   const activeGroups = activeSkillSet(snap)?.groups ?? []
   const groupInfo = readPobSkillGroups(snap).filter((g) => g.activeSkillSet)
   const skills: OutlineSkillGroup[] = groupInfo.map((g) => {
     const raw = activeGroups[g.index - 1]
     const isMain = main?.group === g.index
-    const exact = g.skills.map((s) => fullDps.get(s)).find((v) => v !== undefined)
+    const exact = groupFullDps(fullDps, g)
     const key = `skillDps${g.index}`
     const label = `${g.label || g.skills[0] || `Group ${g.index}`} DPS`
     let dps: OutlineField<number>
@@ -223,7 +220,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
     if (isMain && totalDps !== undefined) dps = track(read(key, label, totalDps))
     else if (exact !== undefined) dps = track(read(key, label, exact))
     else if (g.supports.length === 0 && g.skills.length === 0) dps = track(missing(key, label, 'no active skill in this group'))
-    else dps = track(missing(key, label, 'PoB did not compute this skill (it is not ticked for Full DPS)'))
+    else dps = track(missing(key, label, raw?.includeInFullDPS ? 'the code carries no Full DPS row for this group' : 'PoB did not compute this skill (it is not ticked for Full DPS)'))
     return {
       index: g.index,
       label: g.label || g.skills[0] || `Group ${g.index}`,
@@ -254,7 +251,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
   ): OutlineItemLine => {
     const k = `${slot}.${source}${n}`
     const r = ranges.get(text)
-    const analysed = slotId === null ? undefined : tiersBySlot.get(slotId)?.mods.find((m) => m.text === text)
+    const analysed = slotId === null ? undefined : tiersBySlot.get(slotId)?.mods.find((m) => sameModText(m.text, text))
     let tier: OutlineField<number>
     if (!opts.items) tier = track(missing(`${k}.tier`, 'Tier', 'mod tier data is not loaded'))
     else if (analysed && analysed.tier !== null) tier = track({ key: `${k}.tier`, label: 'Tier', value: analysed.tier, provenance: 'derived' })
@@ -406,7 +403,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
       if (!name.startsWith('quest')) continue
       for (const line of String(value).split('\n')) {
         const text = line.trim()
-        if (text) questRewards.push(track(read(`quest:${name}:${text}`, name.replace(/^quest/, ''), text)) as OutlineField<string>)
+        if (text) questRewards.push(track(read(`quest:${name}:${text}`, questLabel(name), text)) as OutlineField<string>)
       }
     }
     if (questRewards.length === 0) questRewards.push(track(missing('questRewards', 'Quest rewards', 'the code ticks no quest reward')) as OutlineField<string>)
@@ -432,6 +429,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
     recovery,
     mainSkill,
     skills,
+    otherFullDps: fullDps.unattached.map((r, i) => track(read(`otherFullDps${i + 1}`, `${r.count > 1 ? `${r.count}x ` : ''}${r.name} DPS`, r.value))),
     equipment,
     utility,
     tree: treeOutline,
@@ -440,4 +438,22 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
       .filter((f) => f.provenance === 'missing')
       .map((f) => ({ key: f.key, label: f.label, reason: (f as { reason: string }).reason })),
   }
+}
+
+/**
+ * PoB keys a quest reward by act, area and quest run together (`questAct 4Halls Of The DeadTasalio's Test`); the label
+ * puts a separator back at each join (a digit or lower-case letter followed by a capital).
+ */
+export function questLabel(name: string): string {
+  return name.replace(/^quest/, '').replace(/([0-9a-z])(?=[A-Z])/g, '$1 · ').trim()
+}
+
+/**
+ * One mod line as poe.ninja prints it and as the code's item text does: PoB's `[Tag|Shown]` markup kept to what is
+ * shown, case and spacing ignored. A poe.ninja hand-off's tiers come from its exact mod ids (PB-14); this lets them
+ * land on the code's line even where the two texts differ only in markup.
+ */
+export function sameModText(a: string, b: string): boolean {
+  const n = (s: string) => s.replace(/\[(?:[^\]|]+\|)?([^\]]+)\]/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase()
+  return a === b || n(a) === n(b)
 }

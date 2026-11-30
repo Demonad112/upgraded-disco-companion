@@ -215,8 +215,9 @@ export interface AnalyzeOptions {
   /** The shipped game data version (`readDataVersion` of `version.json`), echoed in `Analysis.stamp`. */
   dataVersion?: DataVersion | null
   /**
-   * PoB's own engine on the same code (`services/pob-engine`, `fetchPobEngine`). Only with `source: 'pob-export'`:
-   * it adds the damage of every group the code stores no figure for, labelled `pob-calc` (`pob/engine.ts`).
+   * PoB's own engine on the same code (`services/pob-engine`, `fetchPobEngine`): a pasted code, or the code a
+   * poe.ninja hand-off carries. It adds the damage of every group with no figure yet, labelled `pob-calc`
+   * (`pob/engine.ts`); figures already there are kept.
    */
   engine?: PobEngineResult | null
 }
@@ -357,7 +358,7 @@ export async function analyzeCharacter(
       pobMinionStats = snapshot.minionStats
       fullDpsRows = snapshot.fullDpsSkills.filter((r) => (r.value ?? 0) > 0).length
       unmappedSlots = snapshotItems(snapshot).unmapped
-      if (fromCode && options.engine) {
+      if (options.engine) {
         const applied = applyPobEngine(model, snapshot, pobStats, options.engine)
         model = applied.model
         engineNote = applied.note

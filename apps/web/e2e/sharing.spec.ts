@@ -1,5 +1,5 @@
 import { PROFILE_URL, expect, openTab, test } from './fixtures'
-import { currentCode } from './main-payload'
+import { currentCode, mainPayload } from './main-payload'
 
 const importUrl = `character/?import=${encodeURIComponent(PROFILE_URL)}`
 
@@ -8,7 +8,7 @@ async function importCharacter(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: /Main/ }).first()).toBeVisible({ timeout: 30_000 })
 }
 
-test('"Copy link" copies a link that re-imports this character', async ({ page }) => {
+test('"Copy link" on a poe.ninja import copies a #pob= link that carries the build, not a refetch', async ({ page }) => {
   await page.addInitScript(() => {
     // Deterministic across devices: no share sheet, and a clipboard we can read back.
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
@@ -17,11 +17,28 @@ test('"Copy link" copies a link that re-imports this character', async ({ page }
       configurable: true,
     })
   })
-  await importCharacter(page)
+  // poe.ninja import is blocked, so a ninja character arrives by the userscript hand-off, which carries its PoB code.
+  await page.addInitScript(
+    ([json]) => localStorage.setItem('poe2-ninja-handoff', JSON.stringify({ ...JSON.parse(json), at: Date.now() })),
+    [JSON.stringify({ v: 1, code: currentCode, charModel: mainPayload.charModel, url: PROFILE_URL })] as const,
+  )
+  await page.goto('character/#handoff')
+  await expect(page.getByRole('heading', { name: /Main/ }).first()).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Copy link' }).click()
   await expect(page.getByText('Link copied')).toBeVisible()
   const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied)
-  expect(new URL(copied).searchParams.get('import')).toBe(PROFILE_URL)
+  // The `?import=` link refetched poe.ninja, which blocks it: the opened page was an empty import box.
+  const hash = new URLSearchParams(new URL(copied).hash.slice(1))
+  expect(hash.get('pob')).toBe(currentCode)
+  // The poe.ninja box is the default, so the link names a box only for the PoB2 one.
+  expect(hash.get('box')).toBeNull()
+  expect(hash.get('nf')).toBeTruthy()
+})
+
+test('an old ?import= link that poe.ninja refuses says why instead of an empty box', async ({ page }) => {
+  await page.route('**/api/character**', (route) => route.fulfill({ status: 502, body: '{"error":"challenge"}' }))
+  await page.goto(importUrl)
+  await expect(page.getByText(/poe\.ninja blocks those requests/)).toBeVisible({ timeout: 30_000 })
 })
 
 test('a #pob= link opens the character with no server, then hands back the same link', async ({ page }) => {

@@ -35,8 +35,8 @@ Total DPS: 372908.01 · Average hit: 219810.2 · Attack or cast rate: 1.7/s · C
 - 13. Mantra of Destruction: Mantra of Destruction, Delayed Gratification (S), Ailith's Chimes (S), Charge Profusion II (S), Mobility (S)
 - 14. Charged Staff: Charged Staff, Elemental Armament II (S), Innervate (S), Elemental Focus (S), Longshot II (S), Concentrated Area (S)
 - 15. Storm Wave [MAIN]: Storm Wave, Branching Fissures II (S), Elemental Armament II (S), Pinpoint Critical (S), Rapid Attacks II (S), Deliberation (S) · DPS 372908.01
-- 16. Hollow Focus: Hollow Focus · DPS 896.77
-- 17. Hollow Resonance: Hollow Resonance · DPS 257307.72
+- 16. Hollow Focus: Hollow Focus
+- 17. Hollow Resonance: Hollow Resonance
 - 18. Spear Throw: Spear Throw
 
 ## Equipment (slot: name, base, rarity, ilvl; lines as `source text [roll min-max @pos] [tier]`)
@@ -201,9 +201,9 @@ Passive points allocated: 123 · Weapon set 1 points: 0 · Weapon set 2 points: 
 ## Config
 These numbers were calculated with the config saved in your code, listed below. The site adds no other conditions.
 Boss: Guardian/Pinnacle boss · Enemy level: 82 · Condition: enemy is chilled · Condition: enemy is dazed · Condition: enemy is shocked · Condition: you always have energy shield · Condition: you have been hit recently · Condition: you have chilled an enemy recently · Condition: you have crit in the past 8 seconds · Condition: you have crit recently · Condition: you have dealt a non-crit recently · Condition: you have shocked an enemy recently · Condition: you killed a shocked enemy in the last 3 seconds · Power charges: 5 · Effect of Chill: 27% · Effect of Shock: 27% · Combo: 18 · Rage: 20
-Quest rewards: Act 4Halls Of The DeadTasalio's Test: +5% to Cold Resistance · Act 4Halls Of The DeadTawhoa's Test: +5% to Lightning Resistance · Act 4Halls Of The DeadNgamahu's Test: +5% to Fire Resistance · Act 3Venom CryptsVenom Draught: 25% increased Stun Threshold · Interlude 2QimahSeven Pillars: 15% increased Global Armour, Evasion and Energy Shield · Act 4Abandoned PrisonGoddess of Justice: 30% increased Mana Recovery from Flasks · Act 4Eye of HinekoraTribal Medicine: 30% increased Global Armour, Evasion and Energy Shield · Act 2Valley of the TitansMedallion: 30% increased Charm Charges Gained · Act 2Valley of the TitansMedallion: +1 Charm Slot
+Quest rewards: Act 4 · Halls Of The Dead · Tasalio's Test: +5% to Cold Resistance · Act 4 · Halls Of The Dead · Tawhoa's Test: +5% to Lightning Resistance · Act 4 · Halls Of The Dead · Ngamahu's Test: +5% to Fire Resistance · Act 3 · Venom Crypts · Venom Draught: 25% increased Stun Threshold · Interlude 2 · Qimah · Seven Pillars: 15% increased Global Armour, Evasion and Energy Shield · Act 4 · Abandoned Prison · Goddess of Justice: 30% increased Mana Recovery from Flasks · Act 4 · Eye of Hinekora · Tribal Medicine: 30% increased Global Armour, Evasion and Energy Shield · Act 2 · Valley of the Titans · Medallion: 30% increased Charm Charges Gained · Act 2 · Valley of the Titans · Medallion: +1 Charm Slot
 
-## Missing from the code (258; key: reason)
+## Missing from the code (260; key: reason)
 - a PoB code carries no character name: name
 - a PoB code carries no account: account
 - a PoB code carries no league: league
@@ -215,7 +215,8 @@ Quest rewards: Act 4Halls Of The DeadTasalio's Test: +5% to Cold Resistance · A
 - a PoB2 code does not carry the recharge rate: esRecharge
 - a PoB2 code does not carry the recharge delay: esRechargeDelay
 - the code carries no damage split; poe.ninja or PoB calc supplies it: damageMix
-- PoB did not compute this skill (it is not ticked for Full DPS): skillDps1, skillDps2, skillDps5 (+5 more)
+- PoB did not compute this skill (it is not ticked for Full DPS): skillDps1, skillDps2, skillDps5 (+4 more)
+- the code carries no Full DPS row for this group: skillDps7, skillDps8, skillDps14
 - implicit lines carry no mod id, so they cannot be tiered.: Main Hand.implicit0.tier, Belt.implicit0.tier, Amulet.implicit0.tier (+6 more)
 - the code carries the rolled number only, with no (min-max) range for this line: Main Hand.implicit0.range, Main Hand.explicit0.range, Main Hand.explicit1.range (+115 more)
 - this line is not in the craftable ladder data: Main Hand.explicit0.tier, Main Hand.explicit3.tier, Main Hand.explicit4.tier (+65 more)

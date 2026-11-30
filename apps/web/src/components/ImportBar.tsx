@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { NinjaClient, NinjaError, looksLikePobCode, parseBuildSiteLink, parseProfileUrl, pobSiteLink, type BuildSiteLink, type OutlineBox, type OutlineConfigMode } from '@poe2/core'
+import { NinjaClient, NinjaError, looksLikePobCode, parseBuildSiteLink, parseProfileUrl, pobSiteLink, type BuildSiteLink, type OutlineBox, type OutlineConfigMode, type OutlineNinjaFill } from '@poe2/core'
 import { NINJA_IMPORT_BLOCKED, PROXY_BASE } from '@/lib/proxy'
 import { useLocalStore } from '@/lib/localStore'
 import { recentCharacters, type RecentCharacter } from '@/lib/recentCharacters'
@@ -40,7 +40,7 @@ export type ImportResult =
    * A Path of Building export code. Fewer stats, all of them real. `name` is the optional character name typed with it:
    * named, the code is saved to history and recents like an imported character.
    */
-  | { ok: true; kind: 'pob'; code: string; name?: string; box?: OutlineBox; config?: OutlineConfigMode }
+  | { ok: true; kind: 'pob'; code: string; name?: string; box?: OutlineBox; config?: OutlineConfigMode; ninja?: OutlineNinjaFill }
   | { ok: false; error: string; canPaste: boolean; cancelled?: boolean }
 
 /** Shown while the proxy reports poe.ninja as busy (429/503): `seconds` left before retry `step` of `of`. */

@@ -104,6 +104,8 @@ export interface CharacterOutline {
   }
   /** Every skill group, with its DPS where PoB computed it. */
   skills: OutlineSkillGroup[]
+  /** Full DPS rows the code carries that no group runs by name (sub-skills such as a strike's projectile), as read. */
+  otherFullDps: OutlineField<number>[]
   equipment: OutlineItem[]
   /** Flasks and charms: listed, not analysed. */
   utility: OutlineItem[]

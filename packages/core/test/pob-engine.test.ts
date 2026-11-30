@@ -98,10 +98,11 @@ describe('analysis with the engine', () => {
     expect(withEngine.defense).toEqual(without.defense)
   })
 
-  it('is ignored for a poe.ninja model', async () => {
+  it('also runs on the code a poe.ninja model carries (backlog 6)', async () => {
     const model = await pobToCharModel(CODE)
     const a = await analyzeCharacter(model, { engine: ENGINE })
-    expect(a.engine).toBeNull()
+    expect(a.engine).not.toBeNull()
+    expect(a.engine!.skillsAdded + a.engine!.splitsAdded).toBeGreaterThan(0)
   })
 })
 

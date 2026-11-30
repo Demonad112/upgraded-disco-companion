@@ -12,7 +12,6 @@ import type { Analysis, SnapshotDiff } from '@poe2/core'
 import { gradeText } from '@/lib/grade'
 import { fmt } from '@/components/ui'
 import { Button } from '@/components/shared/controls'
-import { importUrl } from '@/lib/recentCharacters'
 import { shareCardData, shareCardFileName } from '@/lib/shareCard'
 import type { CardSize } from './shareCardDraw'
 
@@ -23,11 +22,12 @@ const DIMS: Record<CardSize, { w: number; h: number; label: string }> = {
 
 export function ShareCard({
   analysis,
-  sourceUrl,
+  shareLink,
   diff = null,
 }: {
   analysis: Analysis
-  sourceUrl: string | null
+  /** Builds the link the share sheet carries (null: none). */
+  shareLink: (href: string) => string | null
   diff?: SnapshotDiff | null
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -70,7 +70,7 @@ export function ShareCard({
   const share = async () => {
     if (!file) return
     try {
-      await navigator.share({ files: [file], title: `${data.name} — PoE2 Endgame Companion`, ...(sourceUrl ? { url: importUrl(sourceUrl, window.location.origin) } : {}) })
+      await navigator.share({ files: [file], title: `${data.name} — PoE2 Endgame Companion`, ...((link) => (link ? { url: link } : {}))(shareLink(window.location.href)) })
     } catch (err) {
       if ((err as Error).name !== 'AbortError') setStatus('Sharing failed; use Download instead')
     }

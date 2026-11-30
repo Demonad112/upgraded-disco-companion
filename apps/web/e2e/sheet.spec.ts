@@ -93,3 +93,31 @@ test('a poe.ninja URL import has no code, so the sheet says so', async ({ page }
   await openTab(page, 'sheet')
   await expect(page.getByTestId('sheet-needs-code')).toBeVisible()
 })
+
+test('every value marked observed is the code’s own PlayerStat, as printed (screen-to-code invariant)', async ({ page }) => {
+  const { readPobSnapshotFromCode } = await import('@poe2/core')
+  const stats = (await readPobSnapshotFromCode(ownCode)).playerStats
+  await page.goto(`character/#pob=${ownCode}&box=pob&config=own`)
+  await openTab(page, 'sheet')
+  const fields = page.locator('#panel-sheet [data-provenance="pob-export"][data-stat]')
+  await expect(fields.first()).toBeVisible({ timeout: 30_000 })
+  const rows = await fields.evaluateAll((els) => els.map((el) => ({ stat: el.getAttribute('data-stat')!, text: (el.textContent ?? '').trim() })))
+  expect(rows.length).toBeGreaterThan(20)
+  for (const r of rows) {
+    const v = stats[r.stat]!
+    // A fraction PoB stores (EffectiveMovementSpeedMod 1.426) is printed as a whole percentage (143%).
+    const want = [v, Math.round(v * 100)].map((x) => x.toLocaleString('en-US', { maximumFractionDigits: 2 }))
+    expect(want.some((w) => r.text.startsWith(w)), `${r.stat}: "${r.text}" vs ${want.join(' or ')}`).toBe(true)
+  }
+})
+
+test('Download sheet saves an HTML file whose quick stats match the page', async ({ page }) => {
+  await page.goto(`character/#pob=${ownCode}&box=pob&config=own`)
+  await openTab(page, 'sheet')
+  const life = (await page.locator('#panel-sheet [data-outline-field="life"]').first().textContent({ timeout: 30_000 }))!.trim()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download sheet' }).click()])
+  expect(download.suggestedFilename()).toMatch(/-poe2-sheet\.html$/)
+  const html = await (await import('node:fs/promises')).readFile((await download.path())!, 'utf8')
+  expect(html).toContain('Quick stats')
+  expect(html).toContain(life.replace(/observed$/, '').trim())
+})

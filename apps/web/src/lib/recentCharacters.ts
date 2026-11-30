@@ -17,6 +17,8 @@ export interface RecentCharacter {
   url: string
   /** The pasted PoB code, kept so it re-opens without pasting again (CP-3); absent for a URL import. */
   code?: string
+  /** The code a poe.ninja hand-off carried: an `?import=` link opens it on this device instead of the blocked fetch. */
+  ninjaCode?: string
   /** The box the code was pasted into and its config toggle, so a re-open uses the same config; absent means poe.ninja's baseline. */
   box?: OutlineBox
   config?: OutlineConfigMode

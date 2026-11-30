@@ -20,6 +20,7 @@ import { FreshnessLine } from './FreshnessLine'
 import { EasyWins } from './EasyWins'
 import { CharacterTabs, type TabDef } from './CharacterTabs'
 import { CopyLink } from './CopyLink'
+import { characterShareLink } from '@/lib/pobLink'
 import { CouldntCheck } from './CouldntCheck'
 import { ShareCard } from './ShareCard'
 import { Showcase } from './Showcase'
@@ -90,8 +91,10 @@ function OverviewPanel({
   return (
     <Panel id="overview" title="Overview">
       <Showcase analysis={a} axes={{ gear: ready ? review?.axis.grade ?? null : null, gearState, damage }}>
-        {sourceUrl || pobCode ? <CopyLink url={sourceUrl} code={pobCode} box={outlineInput?.box} config={outlineInput?.config} name={a.identity.name} /> : null}
-        <ShareCard analysis={a} sourceUrl={sourceUrl} diff={history.diff} />
+        {pobCode || outlineInput?.code ? (
+          <CopyLink url={sourceUrl} code={pobCode ?? outlineInput?.code} box={outlineInput?.box} config={outlineInput?.config} ninja={outlineInput?.ninja} name={a.identity.name} />
+        ) : null}
+        <ShareCard analysis={a} shareLink={(href) => characterShareLink(href, { url: sourceUrl, code: pobCode ?? outlineInput?.code, box: outlineInput?.box, config: outlineInput?.config, ninja: outlineInput?.ninja })} diff={history.diff} />
       </Showcase>
       <FreshnessLine analysis={a} />
       {returning ? <ChangedSincePanel analysis={a} snapshots={history.snapshots} /> : null}

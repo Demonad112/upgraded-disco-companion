@@ -2047,6 +2047,7 @@
       "stats": []
     }
   ],
+  "otherFullDps": [],
   "equipment": [
     {
       "slot": "Main Hand",
@@ -5456,55 +5457,55 @@
     "questRewards": [
       {
         "key": "quest:questAct 2Valley of the TitansMedallion:30% increased Charm Charges Gained",
-        "label": "Act 2Valley of the TitansMedallion",
+        "label": "Act 2 · Valley of the Titans · Medallion",
         "value": "30% increased Charm Charges Gained",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questAct 2Valley of the TitansMedallion:+1 Charm Slot",
-        "label": "Act 2Valley of the TitansMedallion",
+        "label": "Act 2 · Valley of the Titans · Medallion",
         "value": "+1 Charm Slot",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questAct 3Venom CryptsVenom Draught:25% increased Stun Threshold",
-        "label": "Act 3Venom CryptsVenom Draught",
+        "label": "Act 3 · Venom Crypts · Venom Draught",
         "value": "25% increased Stun Threshold",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questAct 4Abandoned PrisonGoddess of Justice:30% increased Mana Recovery from Flasks",
-        "label": "Act 4Abandoned PrisonGoddess of Justice",
+        "label": "Act 4 · Abandoned Prison · Goddess of Justice",
         "value": "30% increased Mana Recovery from Flasks",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questAct 4Eye of HinekoraTribal Medicine:30% increased Global Armour, Evasion and Energy Shield",
-        "label": "Act 4Eye of HinekoraTribal Medicine",
+        "label": "Act 4 · Eye of Hinekora · Tribal Medicine",
         "value": "30% increased Global Armour, Evasion and Energy Shield",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questAct 4Halls Of The DeadNgamahu's Test:+5% to Fire Resistance",
-        "label": "Act 4Halls Of The DeadNgamahu's Test",
+        "label": "Act 4 · Halls Of The Dead · Ngamahu's Test",
         "value": "+5% to Fire Resistance",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questAct 4Halls Of The DeadTasalio's Test:+5% to Cold Resistance",
-        "label": "Act 4Halls Of The DeadTasalio's Test",
+        "label": "Act 4 · Halls Of The Dead · Tasalio's Test",
         "value": "+5% to Cold Resistance",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questAct 4Halls Of The DeadTawhoa's Test:+5% to Lightning Resistance",
-        "label": "Act 4Halls Of The DeadTawhoa's Test",
+        "label": "Act 4 · Halls Of The Dead · Tawhoa's Test",
         "value": "+5% to Lightning Resistance",
         "provenance": "pob-export"
       },
       {
         "key": "quest:questInterlude 2QimahSeven Pillars:15% increased Global Armour, Evasion and Energy Shield",
-        "label": "Interlude 2QimahSeven Pillars",
+        "label": "Interlude 2 · Qimah · Seven Pillars",
         "value": "15% increased Global Armour, Evasion and Energy Shield",
         "provenance": "pob-export"
       }

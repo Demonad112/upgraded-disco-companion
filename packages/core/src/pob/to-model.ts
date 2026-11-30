@@ -30,6 +30,7 @@
 import { RES_CAP_DEFAULT } from '../defense/constants.js'
 import type { CharModel, DamageType, NinjaDefensiveStats, NinjaGem, NinjaItemData, NinjaSkill, NinjaSkillDps } from '../model/types.js'
 import { readPlayerStats, readPobSnapshotFromCode } from './export.js'
+import { parseFullDpsLabel } from './full-dps.js'
 import { snapshotItems } from './items.js'
 import { isActiveGem, readPobMainSkill } from './main-skill.js'
 import { activeSkillSet, activeSpec, splitTree, type PobGem, type PobSnapshot } from './snapshot.js'
@@ -185,12 +186,6 @@ function mainDpsFromPob(snap: PobSnapshot, stats: Record<string, number>): { gro
   return { group: main.group, entry }
 }
 
-/** PoB's `<FullDPSSkill>` label: `"2x Name"` when the count is not 1. */
-export function parseFullDpsLabel(stat: string): { name: string; count: number } {
-  const m = /^(\d+(?:\.\d+)?)x (.+)$/.exec(stat.trim())
-  return m ? { name: m[2]!.trim(), count: Number(m[1]) } : { name: stat.trim(), count: 1 }
-}
-
 /**
  * Every `<FullDPSSkill>` row's figure (`value` is dps × count, PoB's Full DPS contribution), placed on the group
  * whose active gem it names, or as its own skill when no group does. The main skill keeps its own entry, with its
@@ -198,7 +193,8 @@ export function parseFullDpsLabel(stat: string): { name: string; count: number }
  */
 function addFullDps(snap: PobSnapshot, skills: NinjaSkill[], mainName: string | null): void {
   for (const row of snap.fullDpsSkills) {
-    if (row.value === null || !Number.isFinite(row.value)) continue
+    // Totals (`Full DoT DPS`, `Best Ignite DPS`) are not skills.
+    if (row.value === null || !Number.isFinite(row.value) || /^(Full|Best) .*DPS$/.test(row.stat)) continue
     const { name } = parseFullDpsLabel(row.stat)
     if (!name || name === mainName) continue
     const entry: NinjaSkillDps = { name, dps: row.value, dotDps: 0 }

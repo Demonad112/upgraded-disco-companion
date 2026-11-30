@@ -1,21 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import type { OutlineBox, OutlineConfigMode } from '@poe2/core'
-import { importUrl } from '@/lib/recentCharacters'
-import { pobShareUrl } from '@/lib/pobLink'
+import type { OutlineBox, OutlineConfigMode, OutlineNinjaFill } from '@poe2/core'
+import { characterShareLink } from '@/lib/pobLink'
 import { Button } from '@/components/shared/controls'
 
 /**
- * Shares a link that opens this character again: the share sheet on phones, the clipboard elsewhere. A poe.ninja
- * import gives its `?import=` link; a PoB code gives `#pob=<code>`, which carries the code itself, plus the PoB2 box's
- * config toggle when it was pasted there (lib/pobLink.ts).
+ * Shares a link that opens this character again: the share sheet on phones, the clipboard elsewhere. Any code (pasted or
+ * carried by a poe.ninja hand-off) gives `#pob=<code>`, plus the box's toggle and poe.ninja's extra rows
+ * (`characterShareLink`, lib/pobLink.ts).
  */
 export function CopyLink({
   url,
   code,
   box,
   config,
+  ninja,
   name,
 }: {
   url: string | null
@@ -23,12 +23,13 @@ export function CopyLink({
   /** The box the code was pasted into and its config toggle; the link carries them so it re-opens the same way. */
   box?: OutlineBox | undefined
   config?: OutlineConfigMode | undefined
+  ninja?: OutlineNinjaFill | undefined
   name: string
 }) {
   const [status, setStatus] = useState<string | null>(null)
 
   const share = async () => {
-    const link = url ? importUrl(url, window.location.origin) : code ? pobShareUrl(window.location.href, code, { box, config }) : null
+    const link = characterShareLink(window.location.href, { url, code, box, config, ninja })
     if (!link) return
     try {
       if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
