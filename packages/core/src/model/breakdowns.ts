@@ -35,6 +35,11 @@ export interface StatIdDef {
   key: string
   label: string
   confidence: IdConfidence
+  /**
+   * The rule that turns this stat's parts into its total is not confirmed (one sample: base 0, increased 14, total 14
+   * does not follow `base x (1 + inc/100)`), so `verifyTotal` reports it as unverifiable instead of a mismatch.
+   */
+  unverifiedRule?: true
 }
 
 /**
@@ -74,6 +79,11 @@ export const STAT_IDS: Readonly<Record<number, StatIdDef>> = Object.freeze({
   24: { key: 'deflectEffect', label: 'Deflect Effect', confidence: 'confirmed' },
   25: { key: 'deflectionRating', label: 'Deflection Rating', confidence: 'confirmed' },
   26: { key: 'ward', label: 'Ward', confidence: 'confirmed' },
+  // 85 and 87: confirmed on ONE character (Yykiuy, Martial Artist, level 90; NI1 A3 row 6). The page text gave the
+  // anchors: ES recharge 353/s (stat 85, total 353, flat, base only) and recharge delay 3.51 s (stat 87, total 14,
+  // increased, from passives 15343 and 53941). A second character should confirm before these are called settled.
+  85: { key: 'energyShieldRechargeRate', label: 'Energy Shield Recharge Rate', confidence: 'confirmed' },
+  87: { key: 'rechargeDelayReduction', label: 'Recharge Delay Reduction', confidence: 'inferred', unverifiedRule: true },
 })
 
 /** Where a contribution came from. */
@@ -138,6 +148,8 @@ export type Derivation =
   /** Non-zero total with no contributing mods — poe.ninja did not expose how
    *  this value was derived (observed on `deflectEffect`). Not checkable. */
   | 'derived'
+  /** The stat's combining rule is not confirmed (`StatIdDef.unverifiedRule`). Shown as given, not checked. */
+  | 'unverified-rule'
   /** Zero throughout. Nothing to verify. */
   | 'empty'
 
@@ -243,6 +255,11 @@ function classifyDerivations(all: StatBreakdown[]): void {
   const byKey = new Map(all.map((s) => [s.key, s]))
 
   for (const stat of all) {
+    if (STAT_IDS[stat.statId]?.unverifiedRule && stat.total !== 0) {
+      stat.derivation = 'unverified-rule'
+      continue
+    }
+
     const capKey = CAPPED_STATS[stat.key]
     if (capKey) {
       const cap = byKey.get(capKey)?.total ?? null
@@ -303,6 +320,14 @@ export function verifyTotal(stat: StatBreakdown): TotalVerification {
       actual: stat.total,
       agrees: true,
       uncheckableReason: `poe.ninja reports ${stat.label} as ${stat.total} but lists no contributing modifiers, so the value cannot be recomputed from the breakdown.`,
+    }
+  }
+  if (stat.derivation === 'unverified-rule') {
+    return {
+      expected: null,
+      actual: stat.total,
+      agrees: true,
+      uncheckableReason: `${stat.label} is read from one character only and the rule combining its parts is not confirmed, so the total is reported as poe.ninja gives it and not independently checked.`,
     }
   }
   if (stat.derivation === 'percent-compound') {

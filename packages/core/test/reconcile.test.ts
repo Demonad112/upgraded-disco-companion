@@ -9,7 +9,7 @@ import type { CharModel } from '../src/model/types.js'
 import { mainWithReferenceDefence } from './helpers/main-build.js'
 
 /**
- * A model whose breakdowns hold one unmapped id (87) that does not equal its
+ * A model whose breakdowns hold one unmapped id (88) that does not equal its
  * own arithmetic, one unmapped id (79) one unit apart, and one identified stat
  * (life) that is consistent.
  */
@@ -19,7 +19,7 @@ const model = {
     sources: [[0]],
     stats: {
       '0': { base: 1000, inc: 0, more: 1, total: 1000, basePercent: false, mods: [] },
-      '87': { base: 14, inc: 0, more: 1, total: 0, basePercent: false, mods: [] },
+      '88': { base: 14, inc: 0, more: 1, total: 0, basePercent: false, mods: [] },
       '79': { base: 53, inc: 0, more: 1, total: 52, basePercent: false, mods: [] },
     },
   },
@@ -30,7 +30,7 @@ describe('unmapped stat ids', () => {
   const byStat = (key: string) => report.checks.find((c) => c.stat === `breakdown:${key}`)
 
   it('are reported as unmapped, never major or minor', () => {
-    expect(byStat('stat_87')?.severity).toBe('unmapped')
+    expect(byStat('stat_88')?.severity).toBe('unmapped')
     expect(byStat('stat_79')?.severity).toBe('unmapped')
     expect(report.unmapped).toBe(2)
     expect(report.major).toBe(0)
@@ -38,7 +38,7 @@ describe('unmapped stat ids', () => {
   })
 
   it('still carry both values so nothing is hidden', () => {
-    expect(byStat('stat_87')).toMatchObject({ ninja: 0, other: 14 })
+    expect(byStat('stat_88')).toMatchObject({ ninja: 0, other: 14 })
   })
 
   it('do not raise the cross-validation banner', async () => {

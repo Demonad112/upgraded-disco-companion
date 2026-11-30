@@ -48,6 +48,7 @@ export function analyzeJewels(model: CharModel, tiers: ModTiers): ItemAnalysis[]
       rarity: data?.frameType === 3 ? 'Unique' : data?.frameType === 2 ? 'Rare' : 'Magic',
       corrupted: Boolean(data?.corrupted),
       mods: [...(data?.explicitMods ?? []), ...(data?.implicitMods ?? [])],
+      inactiveMods: [],
       raw,
     }
     // Defence is not passed: a jewel granting resistance is not "wasted" in the

@@ -85,8 +85,10 @@ export interface EquippedItem {
   itemLevel: number | null
   rarity: string
   corrupted: boolean
-  /** Every mod line, flattened, in a stable order. */
+  /** Every mod line that counts, flattened, in a stable order. Bonded rune lines only while `enableBondedMods` is true. */
   mods: string[]
+  /** Bonded rune lines poe.ninja lists but is not applying (`enableBondedMods` not true). Shown as inactive, never counted. */
+  inactiveMods: string[]
   raw: NinjaItem
 }
 
@@ -111,14 +113,19 @@ const MOD_KEYS = [
   'utilityMods',
 ] as const
 
+/** Said wherever inactive bonded lines are listed (NI1 A3 row 1). */
+export const BONDED_INACTIVE_NOTE = 'Bonded rune mods are off for this character, so they are listed but not counted.'
+
 /**
  * Normalize `charModel.items` into a flat, set-aware list.
  *
  * Reads through `item.itemData` — ilvl/name/rarity are nested there, not on
  * the wrapper.
  */
-export function normalizeItems(model: Pick<CharModel, 'items' | 'useSecondWeaponSet'>): EquippedItem[] {
+export function normalizeItems(model: Pick<CharModel, 'items' | 'useSecondWeaponSet' | 'enableBondedMods'>): EquippedItem[] {
   const active = activeWeaponSet(model)
+  // Only an explicit true switches bonded mods on; an absent flag is not a reading.
+  const bondedOn = model.enableBondedMods === true
   const items = Array.isArray(model.items) ? model.items : []
 
   return items
@@ -127,10 +134,12 @@ export function normalizeItems(model: Pick<CharModel, 'items' | 'useSecondWeapon
       const d = it.itemData ?? {}
       const def = slotDef(it.itemSlot)
       const mods: string[] = []
+      const inactiveMods: string[] = []
       for (const key of MOD_KEYS) {
         const list = d[key]
         if (Array.isArray(list)) {
-          for (const m of list) if (typeof m === 'string' && m) mods.push(m)
+          const into = key === 'bondedMods' && !bondedOn ? inactiveMods : mods
+          for (const m of list) if (typeof m === 'string' && m) into.push(m)
         }
       }
 
@@ -144,6 +153,7 @@ export function normalizeItems(model: Pick<CharModel, 'items' | 'useSecondWeapon
         rarity: d.rarity ?? FRAME_TYPE_RARITY[d.frameType ?? -1] ?? 'Normal',
         corrupted: d.corrupted === true,
         mods,
+        inactiveMods,
         raw: it,
       }
       if (def?.weaponSet !== undefined) item.weaponSet = def.weaponSet

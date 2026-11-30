@@ -15,7 +15,7 @@ import { ImportBar, fetchableSiteLink, fetchSiteCode, importProfile, sharedProfi
 import { Skeleton } from '@/components/Skeleton'
 import type { OutlineInput } from '@/components/character/CharacterSheet'
 import { pobLinkFromHash } from '@/lib/pobLink'
-import { HANDOFF_EVENT, consumeStoredHandoff, handoffError, handoffToImport, isHandoffHash, type HandoffRead } from '@/lib/ninjaHandoff'
+import { HANDOFF_EVENT, consumeStoredHandoff, handoffError, handoffToImport, isHandoffHash, keepHandoffExtras, type HandoffRead } from '@/lib/ninjaHandoff'
 import { useCharacterHistory } from '@/lib/useCharacterHistory'
 import { CODE_ACCOUNT, recentCharacters, recordRecent, topFixOf } from '@/lib/recentCharacters'
 import { gradeText } from '@/lib/grade'
@@ -261,6 +261,11 @@ export default function Home() {
         return
       }
       void loadResults()
+      try {
+        keepHandoffExtras(window.localStorage, read.handoff)
+      } catch {
+        // Blocked storage: the extras are only kept for later; the import goes ahead.
+      }
       void handleResult(handoffToImport(read.handoff))
     },
     [handleResult],

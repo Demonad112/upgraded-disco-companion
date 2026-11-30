@@ -13,7 +13,7 @@ import { attributeToItems, type AttributionReport } from './model/attribution.js
 import { normalizePassives, type PassiveAllocation } from './model/passives.js'
 import { inactiveSetReport, normalizeItems, type EquippedItem, type InactiveSetReport } from './model/slots.js'
 import { keystoneEffectsOf, NO_KEYSTONE_EFFECTS, type KeystoneEffects } from './keystones/index.js'
-import { gearRecommendations, measureRecommendations, mergeGearRecommendations, recommend } from './recommend/index.js'
+import { gearRecommendations, measureRecommendations, mergeGearRecommendations, recommend, type AllocatedCounts } from './recommend/index.js'
 import type { RecommendationReport } from './recommend/types.js'
 import { reconcile, type ReconciliationReport } from './reconcile/index.js'
 import type { ModTiers } from './gear/tiers.js'
@@ -230,14 +230,21 @@ export interface AnalyzeOptions {
  * adds tier upgrades the engine could not see. If the affix data resolves
  * nothing for this character, the original findings are returned unchanged.
  */
+/** Allocated node counts for the unspent-points question: main tree and ascendancy wheel (class node excluded), from a resolved tree. */
+function allocatedCounts(resolved: ReturnType<typeof resolveAllocation> | null): AllocatedCounts | undefined {
+  if (!resolved) return undefined
+  return { mainTree: resolved.mainTree.length, ascendancy: resolved.ascendancy.filter((n) => !n.isAscendancyClassNode).length }
+}
+
 function recommendationsFor(
   model: CharModel,
   options: AnalyzeOptions,
   keystones: KeystoneEffects,
   preferredSkill: string | null,
   skill: MainSkillContext | null,
+  allocated?: AllocatedCounts,
 ): RecommendationReport {
-  const report = recommend(model, keystones, { preferredSkill })
+  const report = recommend(model, keystones, { preferredSkill }, allocated)
   if (!options.tiers) return report
 
   const gear = gearRecommendations({
@@ -443,7 +450,7 @@ export async function analyzeCharacter(
     keystones,
     treeCheck,
     model,
-    recommendations: recommendationsFor(model, options, keystones, exportMain, skillContext(dps, options.catalog)),
+    recommendations: recommendationsFor(model, options, keystones, exportMain, skillContext(dps, options.catalog), allocatedCounts(resolvedTree)),
     gearFit: options.tiers
       ? gearFitReport({
           items: items.map((i) => analyzeItem(i, options.tiers!, defense)),

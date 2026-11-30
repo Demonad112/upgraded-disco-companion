@@ -15,7 +15,7 @@ import { analyzeDefense, resistanceShortfalls, spareResistances, type DefenseSum
 import { analyzeDps, type AnalyzeDpsOptions, type DpsSummary } from '../dps/index.js'
 import { NO_KEYSTONE_EFFECTS, type KeystoneEffects } from '../keystones/index.js'
 import { indexBreakdowns, projectStat, statSources, type BreakdownIndex } from '../model/breakdowns.js'
-import { normalizePassives, inactiveSetNodes, type PassiveAllocation } from '../model/passives.js'
+import { normalizePassives, inactiveSetNodes, unspentPointsQuestion, type PassiveAllocation } from '../model/passives.js'
 import { normalizeItems, type EquippedItem } from '../model/slots.js'
 import { findEmptySockets } from '../gear/audit.js'
 import { OFFENCE_RULES } from './offence.js'
@@ -84,6 +84,14 @@ interface Context {
    * matters to anyone deciding whether to trust the list.
    */
   suppressed: Suppressed[]
+  /** Allocated node counts for the live tree. `ascendancy` is null when no tree resolved them. */
+  allocated: AllocatedCounts
+}
+
+/** Node counts read from the allocation: `mainTree` excludes ascendancy nodes only when a tree told which they are. */
+export interface AllocatedCounts {
+  mainTree: number
+  ascendancy: number | null
 }
 
 // ---------------------------------------------------------------------------
@@ -673,11 +681,35 @@ function collectUnresolved(ctx: Context): Unresolved[] {
  * The offence rules read only `dps` and `items`, so they are declared against a
  * narrower context in their own module and widen to this one here.
  */
+// ---------------------------------------------------------------------------
+// Rule: unspent passive or ascendancy points (NI1 A3 row 4). A question: poe.ninja's counts are not the selection length.
+// The anoint rule counts anoints, not points, so the two never report the same thing.
+// ---------------------------------------------------------------------------
+function unspentPointsRule(ctx: Context): Recommendation[] {
+  const q = unspentPointsQuestion(ctx.passives.counts, ctx.allocated.mainTree, ctx.allocated.ascendancy)
+  if (!q) return []
+  return [
+    make({
+      id: 'passives-unspent',
+      category: 'question',
+      action: q.text,
+      rationale: 'An unspent point is free power, but poe.ninja counts points differently from the tree.',
+      detail: `${q.text} poe.ninja's count is not the number of allocated nodes, so this may be a counting difference. It is a question, not a defect.`,
+      impact: null,
+      cost: { kind: 'free', amount: 0, detail: 'Costs nothing to check in the tree.' },
+      tradeoff: null,
+      evidence: [{ kind: 'passive', count: q.main + q.ascendancy, note: q.text }],
+      provenance: 'ninja',
+    }),
+  ]
+}
+
 const RULES: readonly ((ctx: Context) => Recommendation[])[] = [
   resistanceRules,
   oneShotRule,
   armourRule,
   anointRule,
+  unspentPointsRule,
   weaponTierRule,
   idleWeaponSetRule,
   emptyRuneRule,
@@ -694,16 +726,19 @@ export function recommend(
   model: CharModel,
   keystones: KeystoneEffects = NO_KEYSTONE_EFFECTS,
   options: AnalyzeDpsOptions = {},
+  allocated?: AllocatedCounts,
 ): RecommendationReport {
+  const passives = normalizePassives(model)
   const ctx: Context = {
     model,
     defense: analyzeDefense(model),
     dps: analyzeDps(model, options),
     breakdowns: indexBreakdowns(model),
-    passives: normalizePassives(model),
+    passives,
     items: normalizeItems(model),
     keystones,
     suppressed: [],
+    allocated: allocated ?? { mainTree: passives.main.length, ascendancy: null },
   }
 
   const recommendations = measureRecommendations(RULES.flatMap((rule) => rule(ctx)), ctx.defense, keystones).sort(
