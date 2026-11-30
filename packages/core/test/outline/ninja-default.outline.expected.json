@@ -190,6 +190,13 @@
       "stat": "DeflectChance"
     },
     {
+      "key": "deflectEffect",
+      "label": "Deflect effect",
+      "value": null,
+      "provenance": "missing",
+      "reason": "a PoB2 code does not carry the deflect effect"
+    },
+    {
       "key": "fireResist",
       "label": "Fire resistance",
       "value": 75,
@@ -204,6 +211,13 @@
       "provenance": "pob-export",
       "unit": "%",
       "stat": "FireResistOverCap"
+    },
+    {
+      "key": "fireMaxResist",
+      "label": "Fire max resistance",
+      "value": null,
+      "provenance": "missing",
+      "reason": "a PoB2 code does not carry the maximum resistance"
     },
     {
       "key": "coldResist",
@@ -222,6 +236,13 @@
       "stat": "ColdResistOverCap"
     },
     {
+      "key": "coldMaxResist",
+      "label": "Cold max resistance",
+      "value": null,
+      "provenance": "missing",
+      "reason": "a PoB2 code does not carry the maximum resistance"
+    },
+    {
       "key": "lightningResist",
       "label": "Lightning resistance",
       "value": 76,
@@ -238,6 +259,13 @@
       "stat": "LightningResistOverCap"
     },
     {
+      "key": "lightningMaxResist",
+      "label": "Lightning max resistance",
+      "value": null,
+      "provenance": "missing",
+      "reason": "a PoB2 code does not carry the maximum resistance"
+    },
+    {
       "key": "chaosResist",
       "label": "Chaos resistance",
       "value": 53,
@@ -252,6 +280,13 @@
       "provenance": "pob-export",
       "unit": "%",
       "stat": "ChaosResistOverCap"
+    },
+    {
+      "key": "chaosMaxResist",
+      "label": "Chaos max resistance",
+      "value": null,
+      "provenance": "missing",
+      "reason": "a PoB2 code does not carry the maximum resistance"
     },
     {
       "key": "ehp",
@@ -395,7 +430,7 @@
       "label": "Damage mix",
       "value": null,
       "provenance": "missing",
-      "reason": "the damage mix is a calculated estimate, which arrives with the damage calculations (Batch 3)"
+      "reason": "the code carries no damage split; poe.ninja or PoB calc supplies it"
     }
   },
   "skills": [
@@ -445,7 +480,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 2,
@@ -493,7 +529,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 3,
@@ -609,7 +646,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 4,
@@ -725,7 +763,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 5,
@@ -756,7 +795,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 6,
@@ -872,7 +912,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 7,
@@ -988,7 +1029,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 8,
@@ -1104,7 +1146,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 9,
@@ -1220,7 +1263,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 10,
@@ -1336,7 +1380,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 11,
@@ -1452,7 +1497,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 12,
@@ -1568,7 +1614,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 13,
@@ -1667,7 +1714,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 14,
@@ -1783,7 +1831,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 15,
@@ -1898,7 +1947,8 @@
         "label": "Storm Wave DPS",
         "value": 186706.45241768,
         "provenance": "pob-export"
-      }
+      },
+      "stats": []
     },
     {
       "index": 16,
@@ -1929,7 +1979,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 17,
@@ -1960,7 +2011,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     },
     {
       "index": 18,
@@ -1991,7 +2043,8 @@
         "value": null,
         "provenance": "missing",
         "reason": "PoB did not compute this skill (it is not ticked for Full DPS)"
-      }
+      },
+      "stats": []
     }
   ],
   "equipment": [
@@ -5489,6 +5542,31 @@
       "reason": "poe.ninja shows Runic Ward; a PoB2 code does not carry it"
     },
     {
+      "key": "deflectEffect",
+      "label": "Deflect effect",
+      "reason": "a PoB2 code does not carry the deflect effect"
+    },
+    {
+      "key": "fireMaxResist",
+      "label": "Fire max resistance",
+      "reason": "a PoB2 code does not carry the maximum resistance"
+    },
+    {
+      "key": "coldMaxResist",
+      "label": "Cold max resistance",
+      "reason": "a PoB2 code does not carry the maximum resistance"
+    },
+    {
+      "key": "lightningMaxResist",
+      "label": "Lightning max resistance",
+      "reason": "a PoB2 code does not carry the maximum resistance"
+    },
+    {
+      "key": "chaosMaxResist",
+      "label": "Chaos max resistance",
+      "reason": "a PoB2 code does not carry the maximum resistance"
+    },
+    {
       "key": "esRecharge",
       "label": "Energy shield recharge",
       "reason": "a PoB2 code does not carry the recharge rate"
@@ -5501,7 +5579,7 @@
     {
       "key": "damageMix",
       "label": "Damage mix",
-      "reason": "the damage mix is a calculated estimate, which arrives with the damage calculations (Batch 3)"
+      "reason": "the code carries no damage split; poe.ninja or PoB calc supplies it"
     },
     {
       "key": "skillDps1",

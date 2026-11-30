@@ -18,6 +18,7 @@ import {
   type OutlineBox,
   type OutlineField,
   type OutlineItem,
+  type OutlineNinjaFill,
   type PobSnapshot,
 } from '@poe2/core'
 import { ProvenanceBadge } from '@/components/shared/ProvenanceBadge'
@@ -32,6 +33,8 @@ export interface OutlineInput {
   box: OutlineBox
   config: OutlineConfigMode
   name: string | null
+  /** poe.ninja's values for rows the code cannot carry, from a hand-off's model (`buildNinjaFill`). */
+  ninja?: OutlineNinjaFill
 }
 
 const fmt = (v: unknown): string =>
@@ -160,7 +163,7 @@ export function CharacterSheet({
     [tiersState, analysis],
   )
   const outline = useMemo<CharacterOutline | null>(
-    () => (snap && input ? buildCharacterOutline(snap, { box: input.box, config: input.config, tree, items, ...(input.name ? { name: input.name } : {}) }) : null),
+    () => (snap && input ? buildCharacterOutline(snap, { box: input.box, config: input.config, tree, items, ...(input.name ? { name: input.name } : {}), ...(input.ninja ? { ninja: input.ninja } : {}) }) : null),
     [snap, input, tree, items],
   )
 
@@ -215,6 +218,7 @@ export function CharacterSheet({
             <p className="pb-1 text-xs text-ink-mute">
               {g.gems.map((x) => `${x.name}${x.level.value !== null ? ` ${x.level.value}` : ''}`).join(', ') || 'no gems'}
             </p>
+            {g.stats.length ? <Fields fields={g.stats} /> : null}
           </div>
         ))}
       </Group>

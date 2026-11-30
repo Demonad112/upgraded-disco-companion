@@ -5,10 +5,12 @@ import { preconnect } from 'react-dom'
 import dynamic from 'next/dynamic'
 import {
   analyzeCharacter,
+  buildNinjaFill,
   pobToCharModel,
   snapshotKey,
   type Analysis,
   type AnalysisSource,
+  type CharModel,
 } from '@poe2/core'
 import { NinjaHandoffHelp } from '@/components/NinjaHandoffHelp'
 import { ImportBar, fetchableSiteLink, fetchSiteCode, importProfile, sharedProfileUrl, type ImportResult } from '@/components/ImportBar'
@@ -238,7 +240,15 @@ export default function Home() {
       setSourceUrl(r.kind === 'ninja' ? (r.url ?? null) : null)
       setSourceCode(named && r.kind === 'pob' ? r.code : null)
       setPobCode(r.kind === 'pob' ? r.code : null)
-      setOutlineInput(r.kind === 'pob' ? { code: r.code, box: r.box ?? 'ninja', config: r.config ?? 'ninja', name: named } : null)
+      // A poe.ninja hand-off carries its own code: the Sheet reads that, and fills the rows the code lacks from the model.
+      const ninjaCode = r.kind === 'ninja' ? (decoded as { pathOfBuildingExport?: unknown }).pathOfBuildingExport : null
+      setOutlineInput(
+        r.kind === 'pob'
+          ? { code: r.code, box: r.box ?? 'ninja', config: r.config ?? 'ninja', name: named }
+          : typeof ninjaCode === 'string' && ninjaCode
+            ? { code: ninjaCode, box: 'ninja', config: 'ninja', name: null, ninja: buildNinjaFill(decoded as CharModel) }
+            : null,
+      )
       setAnalysis(null)
       setStage('card')
       setGrace(false)

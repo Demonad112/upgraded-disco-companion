@@ -5,7 +5,9 @@
  * `missing` with its reason. Nothing here is calculated beyond a unit change (a multiplier shown as a percentage).
  */
 
+import type { DamageSplit, SkillDamage } from '../dps/index.js'
 import type { ItemAnalysis } from '../gear/analyze.js'
+import type { Provenance } from '../model/types.js'
 import { slotLabel } from '../model/slots.js'
 import { NODE_KIND, type PassiveTree } from '../tree/index.js'
 import { bossLabel, humaniseCondition, multiplierLabel, readPobConfig, readPobInputs } from '../pob/config.js'
@@ -13,6 +15,7 @@ import { parsePobItemText, resolveRange, snapshotEquipment, type ParsedPobItem }
 import { readPobMainSkill } from '../pob/main-skill.js'
 import { readPobSkillGroups } from '../pob/skill-groups.js'
 import { activeConfigSet, activeItemSet, activeSkillSet, activeSpec, splitTree, type PobItem, type PobSnapshot } from '../pob/snapshot.js'
+import type { OutlineNinjaFill } from './ninja-fill.js'
 import type {
   CharacterOutline,
   OutlineBox,
@@ -34,6 +37,8 @@ export interface OutlineOptions {
   tree?: PassiveTree | null
   /** Analysed items (`analyzeItem`), for mod tiers. Missing fields say so without them. */
   items?: readonly ItemAnalysis[] | null
+  /** poe.ninja's values for rows the code cannot carry (`buildNinjaFill`). Used only where the code has none. */
+  ninja?: OutlineNinjaFill | null
 }
 
 const missing = (key: string, label: string, reason: string): OutlineField<never> => ({
@@ -71,21 +76,34 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
     return track({ ...read(key, label, scale === 1 ? v : round(v * scale, digits), unit), stat: name })
   }
   const absent = (key: string, label: string, reason: string): OutlineField => track(missing(key, label, reason))
+  const nf = opts.ninja ?? {}
+  /** A row the code lacks: poe.ninja's value when the hand-off carried one, else missing with the reason. */
+  const fromNinja = (
+    key: string,
+    label: string,
+    value: number | string | undefined,
+    reason: string,
+    unit?: string,
+    provenance: 'ninja' | 'derived' = 'ninja',
+  ): OutlineField =>
+    value === undefined
+      ? absent(key, label, reason)
+      : track({ key, label, value, provenance, ...(unit ? { unit } : {}) } as OutlineField)
 
   // ---- identity
   const b = snap.build
   const identity = {
     name: opts.name?.trim()
       ? track(read('name', 'Name', opts.name.trim()))
-      : track(missing('name', 'Name', 'a PoB code carries no character name')),
+      : (fromNinja('name', 'Name', nf.name, 'a PoB code carries no character name') as OutlineField<string>),
     className: b.className ? track(read('className', 'Class', b.className)) : track(missing('className', 'Class', 'the code has no class')),
     ascendancy: b.ascendClassName
       ? track(read('ascendancy', 'Ascendancy', b.ascendClassName))
       : track(missing('ascendancy', 'Ascendancy', 'the code has no ascendancy')),
     level: b.level !== null ? track(read('level', 'Level', b.level)) : track(missing('level', 'Level', 'the code has no level')),
-    account: track(missing('account', 'Account', 'a PoB code carries no account')),
-    league: track(missing('league', 'League', 'a PoB code carries no league')),
-    lastFetched: track(missing('lastFetched', 'Last fetched', 'a pasted code is not fetched from poe.ninja')),
+    account: fromNinja('account', 'Account', nf.account, 'a PoB code carries no account') as OutlineField<string>,
+    league: fromNinja('league', 'League', nf.league, 'a PoB code carries no league') as OutlineField<string>,
+    lastFetched: fromNinja('lastFetched', 'Last fetched', nf.lastFetched, 'a pasted code is not fetched from poe.ninja') as OutlineField<string>,
   }
 
   // ---- stats
@@ -94,7 +112,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
     stat('dex', 'Dexterity', 'Dex'),
     stat('int', 'Intelligence', 'Int'),
     stat('movementSpeed', 'Movement speed', 'EffectiveMovementSpeedMod', '%', 100, 0),
-    absent('itemRarity', 'Item rarity', 'a PoB code does not carry item rarity'),
+    fromNinja('itemRarity', 'Item rarity', nf.itemRarity, 'a PoB code does not carry item rarity', '%'),
     stat('powerCharges', 'Power charges', 'PowerCharges'),
     stat('frenzyCharges', 'Frenzy charges', 'FrenzyCharges'),
     stat('enduranceCharges', 'Endurance charges', 'EnduranceCharges'),
@@ -103,7 +121,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
   const defensive = [
     stat('life', 'Life', 'Life'),
     stat('energyShield', 'Energy shield', 'EnergyShield'),
-    absent('runicWard', 'Runic Ward', 'poe.ninja shows Runic Ward; a PoB2 code does not carry it'),
+    fromNinja('runicWard', 'Runic Ward', nf.ward, 'poe.ninja shows Runic Ward; a PoB2 code does not carry it'),
     stat('mana', 'Mana', 'Mana'),
     stat('spirit', 'Spirit', 'Spirit'),
     stat('armour', 'Armour', 'Armour'),
@@ -112,14 +130,19 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
     stat('evadeChance', 'Evade chance', 'EvadeChance', '%'),
     stat('deflectionRating', 'Deflection rating', 'DeflectionRating'),
     stat('deflectChance', 'Deflect chance', 'DeflectChance', '%'),
+    fromNinja('deflectEffect', 'Deflect effect', nf.deflectEffect, 'a PoB2 code does not carry the deflect effect', '%'),
     stat('fireResist', 'Fire resistance', 'FireResist', '%'),
     stat('fireOverCap', 'Fire over cap', 'FireResistOverCap', '%'),
+    fromNinja('fireMaxResist', 'Fire max resistance', nf.maxResist?.fire, 'a PoB2 code does not carry the maximum resistance', '%'),
     stat('coldResist', 'Cold resistance', 'ColdResist', '%'),
     stat('coldOverCap', 'Cold over cap', 'ColdResistOverCap', '%'),
+    fromNinja('coldMaxResist', 'Cold max resistance', nf.maxResist?.cold, 'a PoB2 code does not carry the maximum resistance', '%'),
     stat('lightningResist', 'Lightning resistance', 'LightningResist', '%'),
     stat('lightningOverCap', 'Lightning over cap', 'LightningResistOverCap', '%'),
+    fromNinja('lightningMaxResist', 'Lightning max resistance', nf.maxResist?.lightning, 'a PoB2 code does not carry the maximum resistance', '%'),
     stat('chaosResist', 'Chaos resistance', 'ChaosResist', '%'),
     stat('chaosOverCap', 'Chaos over cap', 'ChaosResistOverCap', '%'),
+    fromNinja('chaosMaxResist', 'Chaos max resistance', nf.maxResist?.chaos, 'a PoB2 code does not carry the maximum resistance', '%'),
     stat('ehp', 'Effective health pool', 'TotalEHP'),
     stat('maxHitPhysical', 'Max hit: physical', 'PhysicalMaximumHitTaken'),
     stat('maxHitFire', 'Max hit: fire', 'FireMaximumHitTaken'),
@@ -130,12 +153,43 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
 
   const recovery = [
     stat('manaRegen', 'Mana regeneration', 'ManaRegenRecovery', '/s'),
-    absent('esRecharge', 'Energy shield recharge', 'a PoB2 code does not carry the recharge rate'),
-    absent('esRechargeDelay', 'Energy shield recharge delay', 'a PoB2 code does not carry the recharge delay'),
+    fromNinja('esRecharge', 'Energy shield recharge', nf.esRecharge, 'a PoB2 code does not carry the recharge rate', '/s'),
+    fromNinja('esRechargeDelay', 'Energy shield recharge delay', nf.esRechargeDelay, 'a PoB2 code does not carry the recharge delay', 's', 'derived'),
   ]
 
   // ---- main skill and skill groups
   const main = readPobMainSkill(snap)
+  const skillBlock = (names: readonly string[]): SkillDamage | undefined => {
+    const want = names.map((n) => n.trim().toLowerCase()).filter(Boolean)
+    return nf.skills?.find((s) => want.includes(s.name.toLowerCase()))
+  }
+  const mixText = (split: readonly DamageSplit[]): string =>
+    split.map((d) => `${d.type[0]!.toUpperCase()}${d.type.slice(1)} ${Math.round(d.percent)}%`).join(', ')
+  const calcOr = (own: Provenance | undefined): 'ninja' | 'pob-calc' => (own === 'pob-calc' ? 'pob-calc' : 'ninja')
+  const mixField = (key: string, label: string, names: readonly string[]): OutlineField<string> => {
+    const s = skillBlock(names)
+    if (!s) return absent(key, label, nf.skills ? 'poe.ninja has no damage block for this skill' : 'the code carries no damage split; poe.ninja or PoB calc supplies it') as OutlineField<string>
+    const hit = mixText(s.damageSplit)
+    const dot = mixText(s.dotSplit)
+    if (!hit && !dot) return absent(key, label, 'the model has no damage split for this skill') as OutlineField<string>
+    const value = [hit && `Hit: ${hit}`, dot && `DoT: ${dot}`].filter(Boolean).join(' · ')
+    return track({ key, label, value, provenance: calcOr(s.splitProvenance) }) as OutlineField<string>
+  }
+  const groupStats = (index: number, names: readonly string[]): OutlineField[] => {
+    const s = skillBlock(names)
+    if (!s) return []
+    const p = calcOr(s.provenance)
+    const num = (k: string, label: string, v: number | null, unit?: string, digits = 2): OutlineField[] =>
+      v === null ? [] : [track({ key: `skill${index}.${k}`, label, value: round(v, digits), provenance: p, ...(unit ? { unit } : {}) } as OutlineField)]
+    return [
+      ...num('uses', 'Uses per second', s.effectiveRate),
+      ...num('crit', 'Critical hit chance', s.critChance, '%'),
+      ...num('multi', 'Critical damage multiplier', s.critMultiplier, '×'),
+      ...num('hitChance', 'Hit chance', s.hitChance, '%'),
+      ...num('aoe', 'Area radius', s.aoeRadius, 'm'),
+      mixField(`skill${index}.mix`, 'Damage mix', names),
+    ].filter((f) => f.provenance !== 'missing')
+  }
   const mainSkill = {
     name: main ? track(read('mainSkillName', 'Main skill', main.name)) : track(missing('mainSkillName', 'Main skill', 'the code does not mark a main skill')),
     stats: [
@@ -148,9 +202,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
       stat('areaRadius', 'Area radius', 'AreaOfEffectRadiusMetres', 'm'),
       stat('manaCost', 'Mana cost', 'ManaCost'),
     ],
-    damageMix: track(
-      missing('damageMix', 'Damage mix', 'the damage mix is a calculated estimate, which arrives with the damage calculations (Batch 3)'),
-    ) as OutlineField<string>,
+    damageMix: mixField('damageMix', 'Damage mix', main ? [main.name] : []),
   }
 
   const fullDps = new Map<string, number>()
@@ -185,6 +237,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
           quality: gem.quality !== null ? read(`gemQuality${g.index}${gem.nameSpec}`, `${gem.nameSpec} quality`, gem.quality, '%') : track(missing(`gemQuality${g.index}${gem.nameSpec}`, `${gem.nameSpec} quality`, 'the code has no gem quality')),
         })),
       dps,
+      stats: groupStats(g.index, [...g.skills, g.label]),
     }
   })
 
