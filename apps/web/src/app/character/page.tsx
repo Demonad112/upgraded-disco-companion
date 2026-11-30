@@ -43,6 +43,8 @@ const CharacterResults = dynamic(() => loadResults().then((m) => m.CharacterResu
 
 /** How long Top 3 waits for the ladder sample once the tiers and the tree are in. It then lands as one more run. */
 const LADDER_GRACE_MS = 600
+/** An `?import=` link opened while poe.ninja blocks URL imports: the fetch cannot work, so say what to ask for. */
+const SHARED_IMPORT_BLOCKED = 'This link asks poe.ninja for the character, and poe.ninja blocks those requests now. Ask the sender for a new link (Copy link now carries the build itself) or their PoB code, and paste it below.'
 
 export default function Home() {
   // The proxy origin is known at build time, so the connection can be opened while the page is still parsing.
@@ -114,7 +116,7 @@ export default function Home() {
   // reference characters).
   // PoB's engine on a pasted code: every skill group's damage, which the code stores for its main group only. It
   // answers in ~10 s; whichever pass runs after that includes it, and its arrival re-runs the current pass.
-  const engine = usePobEngine(source === 'pob-export' ? pobCode : null)
+  const engine = usePobEngine(source === 'pob-export' ? pobCode : (outlineInput?.code ?? null))
   const want: 'card' | 'fixes' | 'full' = tiersIn && (ladderSettled || grace) ? (treeSettled ? 'full' : 'fixes') : 'card'
 
   // One options object for the main analysis and the what-if re-runs. Keyed on the tiers as first loaded, so the
@@ -206,6 +208,7 @@ export default function Home() {
     recordRecent({
       url: sourceUrl ?? '',
       ...(sourceCode ? { code: sourceCode } : {}),
+      ...(sourceUrl && outlineInput?.code ? { ninjaCode: outlineInput.code } : {}),
       ...(sourceCode && outlineInput?.box === 'pob' ? { box: outlineInput.box, config: outlineInput.config } : {}),
       key: snapshotKey(identity),
       name: identity.name,
@@ -244,7 +247,7 @@ export default function Home() {
       const ninjaCode = r.kind === 'ninja' ? (decoded as { pathOfBuildingExport?: unknown }).pathOfBuildingExport : null
       setOutlineInput(
         r.kind === 'pob'
-          ? { code: r.code, box: r.box ?? 'ninja', config: r.config ?? 'ninja', name: named }
+          ? { code: r.code, box: r.box ?? 'ninja', config: r.config ?? 'ninja', name: named, ...(r.ninja ? { ninja: r.ninja } : {}) }
           : typeof ninjaCode === 'string' && ninjaCode
             ? { code: ninjaCode, box: 'ninja', config: 'ninja', name: null, ninja: buildNinjaFill(decoded as CharModel) }
             : null,
@@ -336,7 +339,7 @@ export default function Home() {
         // Cosmetic only.
       }
       void Promise.resolve().then(() => {
-        if (!cancelled) void handleResult({ ok: true, kind: 'pob', code: linked.code, box: linked.box, config: linked.config })
+        if (!cancelled) void handleResult({ ok: true, kind: 'pob', code: linked.code, box: linked.box, config: linked.config, ...(linked.ninja ? { ninja: linked.ninja } : {}) })
       })
       return () => {
         cancelled = true
@@ -367,7 +370,11 @@ export default function Home() {
     void loadResults()
     // A shared build-site link (pobb.in, Maxroll…) resolves to its code; anything else is a poe.ninja profile URL.
     const siteLink = fetchableSiteLink(target)
-    const run = siteLink
+    // This device imported it before: open the code that hand-off carried instead of the fetch poe.ninja blocks.
+    const known = siteLink ? undefined : recentCharacters.get().find((x) => x.url === target && x.ninjaCode)?.ninjaCode
+    const run: Promise<ImportResult> = known
+      ? Promise.resolve({ ok: true, kind: 'pob', code: known, box: 'ninja' })
+      : siteLink
       ? fetchSiteCode(siteLink).then(
           (c): ImportResult => (c.ok ? { ok: true, kind: 'pob', code: c.code, box: 'ninja' } : { ok: false, error: c.error, canPaste: true }),
         )
@@ -376,6 +383,8 @@ export default function Home() {
       if (cancelled) return
       setBusy(false)
       void handleResult(r)
+      // Opened from a link, there is no bar to show the error beside: say why instead of an empty box.
+      if (!r.ok) setError(siteLink ? r.error : NINJA_IMPORT_BLOCKED ? SHARED_IMPORT_BLOCKED : r.error)
     })
     return () => {
       cancelled = true
