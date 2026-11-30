@@ -1,16 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { toBookmarklet } from '../scripts/copy-tools.mjs'
-import { HANDOFF_EVENT, HANDOFF_STORAGE_KEY, consumeStoredHandoff, decodeInlineHandoff, handoffHashKind } from '@/lib/ninjaHandoff'
+import { HANDOFF_EVENT, HANDOFF_STORAGE_KEY, consumeStoredHandoff } from '@/lib/ninjaHandoff'
 
-// The tools in tools/userscript/ run on poe.ninja and on the companion, outside the app's build. These run them against
-// stubbed globals and read what they hand over with the app's own reader, so the two ends cannot drift apart.
+// The userscript in tools/userscript/ runs on poe.ninja and on the companion, outside the app's build. These run it against
+// stubbed globals and read what it hands over with the app's own reader, so the two ends cannot drift apart.
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 const code = read('../../../packages/core/test/reference/ninja-default/code.txt').trim()
 const userscript = read('../../../tools/userscript/poe2-companion.user.js')
-const bookmarkletSource = read('../../../tools/userscript/bookmarklet.js')
 
 const PROFILE = 'https://poe.ninja/poe2/profile/Demonad112-2589/forbiddenrites/character/Yykiuy'
 const model = { name: 'Yykiuy', class: 'Monk', level: 90, pathOfBuildingExport: code, items: [{ id: 1 }] }
@@ -38,69 +36,6 @@ function ninjaPage({ modelLoaded = true, modelOk = true, field = code } = {}) {
 
 afterEach(() => {
   vi.unstubAllGlobals()
-})
-
-describe('bookmarklet', () => {
-  it('builds into a javascript: URL that parses', () => {
-    const url: string = toBookmarklet(bookmarkletSource)
-    expect(url.startsWith('javascript:')).toBe(true)
-    expect(() => new Function(decodeURIComponent(url.slice('javascript:'.length)))).not.toThrow()
-  })
-
-  function runBookmarklet(page: ReturnType<typeof ninjaPage>) {
-    const assign = vi.fn()
-    const alert = vi.fn()
-    vi.stubGlobal('fetch', page.fetch)
-    vi.stubGlobal('performance', page.performance)
-    vi.stubGlobal('document', { querySelectorAll: page.querySelectorAll, body: { innerText: '' } })
-    vi.stubGlobal('alert', alert)
-    vi.stubGlobal('location', { hostname: 'poe.ninja', pathname: new URL(PROFILE).pathname, href: `${PROFILE}#x`, assign })
-    new Function(decodeURIComponent(toBookmarklet(bookmarkletSource).slice('javascript:'.length)))()
-    return { assign, alert }
-  }
-
-  async function openedHandoff(assign: ReturnType<typeof vi.fn>) {
-    const opened = new URL(assign.mock.calls[0]![0] as string)
-    expect(opened.origin + opened.pathname).toBe('https://upgraded-disco-companion.pages.dev/character/')
-    const kind = handoffHashKind(opened.hash)
-    expect(kind?.kind).toBe('inline')
-    return decodeInlineHandoff(kind && kind.kind === 'inline' ? kind.data : '')
-  }
-
-  it("hands over the model the page loaded, and not another character's", async () => {
-    const page = ninjaPage()
-    const { assign, alert } = runBookmarklet(page)
-    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
-    expect(alert).not.toHaveBeenCalled()
-    expect(page.calls).toEqual([MODEL_URL])
-    expect(await openedHandoff(assign)).toEqual({ ok: true, handoff: expect.objectContaining({ v: 1, code, charModel: model, url: PROFILE }) })
-  })
-
-  it("falls back to the page's PoB code box when the model is refused", async () => {
-    const page = ninjaPage({ modelOk: false })
-    const { assign, alert } = runBookmarklet(page)
-    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
-    expect(alert).not.toHaveBeenCalled()
-    const r = await openedHandoff(assign)
-    expect(r).toEqual({ ok: true, handoff: expect.objectContaining({ v: 1, code, url: PROFILE }) })
-    expect(r.ok && 'charModel' in r.handoff).toBe(false)
-  })
-
-  it('says to wait when the page shows only a cut-off code, and sends nothing', async () => {
-    const page = ninjaPage({ modelLoaded: false, field: 'eNrtPdt2nLiyz9NfwfJa-7zE40iA' })
-    const { assign, alert } = runBookmarklet(page)
-    await vi.waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringMatching(/No PoB code on this page yet/)))
-    expect(assign).not.toHaveBeenCalled()
-    expect(page.calls).toEqual([])
-  })
-
-  it('says to open a character when run anywhere else', () => {
-    const alert = vi.fn()
-    vi.stubGlobal('alert', alert)
-    vi.stubGlobal('location', { hostname: 'example.test', pathname: '/', href: 'https://example.test/' })
-    new Function(decodeURIComponent(toBookmarklet(bookmarkletSource).slice('javascript:'.length)))()
-    expect(alert).toHaveBeenCalledWith(expect.stringMatching(/open a character/))
-  })
 })
 
 /** Tampermonkey's GM storage, shared by every "tab" in a test. */
@@ -131,9 +66,10 @@ function runUserscript(gm: ReturnType<typeof gmStore>, loc: Record<string, unkno
 }
 
 describe('userscript', () => {
-  it('poe.ninja: the button stores the hand-off (code from the page) in GM storage and opens #handoff', async () => {
+  /** Runs the script on a poe.ninja character page and presses its button. */
+  async function pressButton(page: ReturnType<typeof ninjaPage>) {
     const gm = gmStore()
-    const page = ninjaPage({ modelOk: false })
+    const alert = vi.fn()
     let onReady: (() => void) | undefined
     let click: (() => void) | undefined
     const button = {
@@ -144,15 +80,15 @@ describe('userscript', () => {
       addEventListener: (_t: string, cb: () => void) => (click = cb),
       remove: vi.fn(),
     }
-    const body = { appendChild: vi.fn() }
+    const body = { appendChild: vi.fn(), innerText: '' }
     runUserscript(
       gm,
-      { hostname: 'poe.ninja', pathname: new URL(PROFILE).pathname, href: PROFILE, hash: '' },
+      { hostname: 'poe.ninja', pathname: new URL(PROFILE).pathname, href: `${PROFILE}#x`, hash: '#x' },
       {
         fetch: page.fetch,
         performance: page.performance,
         PerformanceObserver: undefined,
-        alert: vi.fn(),
+        alert,
         setInterval: vi.fn(),
         document: {
           body,
@@ -166,13 +102,35 @@ describe('userscript', () => {
     onReady?.()
     expect(body.appendChild).toHaveBeenCalledWith(button)
     click?.()
-    await vi.waitFor(() => expect(gm.GM_openInTab).toHaveBeenCalled())
+    await vi.waitFor(() => expect(gm.GM_openInTab.mock.calls.length + alert.mock.calls.length).toBeGreaterThan(0))
+    await vi.waitFor(() => expect(button.disabled).toBe(false))
+    return { gm, alert, stored: gm.values.get('poe2-handoff') as Record<string, unknown> | undefined }
+  }
+
+  it("poe.ninja: hands over the model the page loaded, and not another character's, then opens #handoff", async () => {
+    const page = ninjaPage()
+    const { gm, alert, stored } = await pressButton(page)
+    expect(alert).not.toHaveBeenCalled()
+    expect(page.calls).toEqual([MODEL_URL])
     expect(gm.GM_openInTab.mock.calls[0]![0]).toBe('https://upgraded-disco-companion.pages.dev/character/#handoff')
-    const stored = gm.values.get('poe2-handoff') as Record<string, unknown>
-    // The model was refused, so the code comes from the page's box and the entry carries no model.
+    expect(stored).toEqual(expect.objectContaining({ v: 1, code, charModel: model, url: PROFILE }))
+    expect(typeof stored!.at).toBe('number')
+  })
+
+  it("poe.ninja: falls back to the page's PoB code box when the model is refused", async () => {
+    const { alert, stored } = await pressButton(ninjaPage({ modelOk: false }))
+    expect(alert).not.toHaveBeenCalled()
     expect(stored).toEqual(expect.objectContaining({ v: 1, code, url: PROFILE }))
-    expect('charModel' in stored).toBe(false)
-    expect(typeof stored.at).toBe('number')
+    expect('charModel' in stored!).toBe(false)
+  })
+
+  it('poe.ninja: says to wait when the page shows only a cut-off code, and stores nothing', async () => {
+    const page = ninjaPage({ modelLoaded: false, field: 'eNrtPdt2nLiyz9NfwfJa-7zE40iA' })
+    const { gm, alert, stored } = await pressButton(page)
+    expect(alert).toHaveBeenCalledWith(expect.stringMatching(/No PoB code on this page yet/))
+    expect(gm.GM_openInTab).not.toHaveBeenCalled()
+    expect(stored).toBeUndefined()
+    expect(page.calls).toEqual([])
   })
 
   it('companion: the #handoff tab moves it into localStorage once, fires the event, and clears GM storage', () => {

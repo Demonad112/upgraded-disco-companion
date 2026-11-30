@@ -15,7 +15,7 @@ import { ImportBar, fetchableSiteLink, fetchSiteCode, importProfile, sharedProfi
 import { Skeleton } from '@/components/Skeleton'
 import type { OutlineInput } from '@/components/character/CharacterSheet'
 import { pobLinkFromHash } from '@/lib/pobLink'
-import { HANDOFF_EVENT, consumeStoredHandoff, decodeInlineHandoff, handoffError, handoffHashKind, handoffToImport, type HandoffRead } from '@/lib/ninjaHandoff'
+import { HANDOFF_EVENT, consumeStoredHandoff, handoffError, handoffToImport, isHandoffHash, type HandoffRead } from '@/lib/ninjaHandoff'
 import { useCharacterHistory } from '@/lib/useCharacterHistory'
 import { CODE_ACCOUNT, recentCharacters, recordRecent, topFixOf } from '@/lib/recentCharacters'
 import { gradeText } from '@/lib/grade'
@@ -252,7 +252,7 @@ export default function Home() {
     }
   }, [setImportBusy])
 
-  // A character handed over from a poe.ninja profile by the userscript or the bookmarklet (lib/ninjaHandoff.ts).
+  // A character handed over from a poe.ninja profile by the userscript (lib/ninjaHandoff.ts).
   const applyHandoff = useCallback(
     (read: HandoffRead | null) => {
       if (!read) return
@@ -284,10 +284,9 @@ export default function Home() {
   // `?import=<poe.ninja URL>` — from the home page's "Re-import" link, a
   // reload, or a shared link. Read here, once per visit to the page.
   useEffect(() => {
-    // `#handoff` (the userscript left it in storage) or `#handoff=<data>` (the bookmarklet). Cleared once read, like
-    // `#pob=`. A `#handoff` with nothing stored yet waits for the userscript's event (the effect above).
-    const handoff = handoffHashKind(window.location.hash)
-    if (handoff) {
+    // `#handoff`: the userscript left a handoff in storage. Cleared once read, like `#pob=`. With nothing stored yet it
+    // waits for the userscript's event (the effect above).
+    if (isHandoffHash(window.location.hash)) {
       let cancelled = false
       void loadResults()
       try {
@@ -295,18 +294,15 @@ export default function Home() {
       } catch {
         // Cosmetic only.
       }
-      const read: Promise<HandoffRead | null> =
-        handoff.kind === 'inline'
-          ? decodeInlineHandoff(handoff.data)
-          : Promise.resolve().then(() => {
-              // Checked before reading: the entry is removed when read, so a cancelled run must leave it for the next.
-              if (cancelled) return null
-              try {
-                return consumeStoredHandoff(window.localStorage)
-              } catch {
-                return null
-              }
-            })
+      const read: Promise<HandoffRead | null> = Promise.resolve().then(() => {
+        // Checked before reading: the entry is removed when read, so a cancelled run must leave it for the next.
+        if (cancelled) return null
+        try {
+          return consumeStoredHandoff(window.localStorage)
+        } catch {
+          return null
+        }
+      })
       void read.then((r) => {
         if (!cancelled) applyHandoff(r)
       })

@@ -5,9 +5,8 @@ import {
   HANDOFF_MAX_AGE_MS,
   HANDOFF_STORAGE_KEY,
   consumeStoredHandoff,
-  decodeInlineHandoff,
   handoffError,
-  handoffHashKind,
+  isHandoffHash,
   handoffToImport,
   parseHandoff,
 } from '@/lib/ninjaHandoff'
@@ -20,15 +19,6 @@ const code = readFileSync(
 const NOW = 1_800_000_000_000
 const URL_ = 'https://poe.ninja/poe2/profile/Demonad112-2589/forbiddenrites/character/Yykiuy'
 const charModel = { name: 'Yykiuy', class: 'Monk', level: 90, items: [] }
-
-/** The bookmarklet's encoding: JSON, deflate-raw, base64url without padding. */
-async function encode(payload: unknown): Promise<string> {
-  const stream = new Blob([JSON.stringify(payload)]).stream().pipeThrough(new CompressionStream('deflate-raw'))
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
-  let bin = ''
-  for (const b of bytes) bin += String.fromCharCode(b)
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial))
@@ -79,43 +69,15 @@ describe('parseHandoff', () => {
   })
 })
 
-describe('handoffHashKind', () => {
-  it('tells storage, inline and other hashes apart', () => {
-    expect(handoffHashKind('#handoff')).toEqual({ kind: 'storage' })
-    expect(handoffHashKind('handoff')).toEqual({ kind: 'storage' })
-    expect(handoffHashKind('#handoff=abc')).toEqual({ kind: 'inline', data: 'abc' })
-    expect(handoffHashKind('#gear')).toBeNull()
-    expect(handoffHashKind('#pob=abc')).toBeNull()
-    expect(handoffHashKind('#handoffs')).toBeNull()
-    expect(handoffHashKind('')).toBeNull()
-  })
-})
-
-describe('decodeInlineHandoff', () => {
-  it('round-trips the bookmarklet encoding with the full model', async () => {
-    const data = await encode({ v: 1, code, charModel, url: URL_, at: NOW })
-    expect(await decodeInlineHandoff(data, NOW)).toEqual({ ok: true, handoff: { v: 1, code, charModel, url: URL_, at: NOW } })
-  })
-
-  it('reads data that was percent-encoded on the way', async () => {
-    const data = await encode({ v: 1, code, at: NOW })
-    expect((await decodeInlineHandoff(encodeURIComponent(data), NOW)).ok).toBe(true)
-  })
-
-  it('says stale for an old link', async () => {
-    const data = await encode({ v: 1, code, at: NOW - HANDOFF_MAX_AGE_MS - 1 })
-    expect(await decodeInlineHandoff(data, NOW)).toEqual({ ok: false, reason: 'stale' })
-  })
-
-  it('rejects data that is not base64url, not deflate or not JSON', async () => {
-    expect(await decodeInlineHandoff('not base64!', NOW)).toEqual({ ok: false, reason: 'invalid' })
-    expect(await decodeInlineHandoff(btoa('plain text'), NOW)).toEqual({ ok: false, reason: 'invalid' })
-    const notJson = await (async () => {
-      const s = new Blob(['{not json']).stream().pipeThrough(new CompressionStream('deflate-raw'))
-      const b = new Uint8Array(await new Response(s).arrayBuffer())
-      return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-    })()
-    expect(await decodeInlineHandoff(notJson, NOW)).toEqual({ ok: false, reason: 'invalid' })
+describe('isHandoffHash', () => {
+  it('is true only for the bare #handoff the userscript opens', () => {
+    expect(isHandoffHash('#handoff')).toBe(true)
+    expect(isHandoffHash('handoff')).toBe(true)
+    expect(isHandoffHash('#handoff=abc')).toBe(false)
+    expect(isHandoffHash('#gear')).toBe(false)
+    expect(isHandoffHash('#pob=abc')).toBe(false)
+    expect(isHandoffHash('#handoffs')).toBe(false)
+    expect(isHandoffHash('')).toBe(false)
   })
 })
 
