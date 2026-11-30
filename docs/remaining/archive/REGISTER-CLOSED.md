@@ -296,3 +296,8 @@ NP1-1, NP1-4, NP1-5 are superseded by PoB-code import (`docs/plans/pob2-alignmen
 | ID | Question | Answer | Source |
 |---|---|---|---|
 | MC-1 | Let the mini-calc apply Charged Staff's buff: add its per-level per-stack added Lightning to `skill-levels.json` from `vendor/pob2` | **Answered: "Yes, do MC-1" (owner, 2026-11-27).** Done: the exporter writes each stat set's per-level values, `skill-levels.json` carries `buffStats` (flat values only), and `offence/input.ts` adds value × the code's Power Charges to the other attacks. Storm Wave and Staggering Palm are 1.000-1.002 of PoB on both reference codes (were ~0.87) | Mini-calc parity |
+
+## PB-12 (moved 2026-11-30)
+| ID | Item | Class | Origin | Recommended / notes | Status |
+|---|---|---|---|---|---|
+| PB-12 | Text-matched mod ids from a code are not always legal for the item: 4 of 9 rares carry an id from a wrong class (e.g. the amulet's `IncreasedCastSpeed1`, a ring's `ColdDamagePercent5`); the weapon's local crit chance reads 3.19 against a 311-380 ladder (gain 496.81); the amulet's `+1 Prefix / -1 Suffix Modifier allowed` implicit is not resolved, so its capacity reads 3/3 not 4/2 | M | PB-5 | Recommended: in `gear/text-mods.ts` prefer ids whose class matches the base, scale stats stored in hundredths, and resolve the two-stat implicit from its display entry. Red tests: `cf-yykiuy.test.ts` states the ids today; `mods.test.ts` uses the one legal item | done in CP-2: wrong-class ids no longer occur on either code (spawn rules since PB-5's follow-up), hundredths were already scaled (`scaleFor`); the two-line implicit is matched as one mod and same-text implicits of two classes (`AmuletImplicit…` / `RingImplicit…`) are told apart by the item's class |

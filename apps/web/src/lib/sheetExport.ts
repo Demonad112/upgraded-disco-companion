@@ -28,7 +28,7 @@ export function valueText(f: OutlineField<unknown>): string {
   const v = f.value
   if (v && typeof v === 'object' && 'min' in v) {
     const r = v as { min: number; max: number; roll: number }
-    return `${r.min} to ${r.max}, rolled ${Math.round(r.roll * 100)}% of the way`
+    return `${r.min} to ${r.max} (rolled ${Math.round(r.roll * 100)}%)`
   }
   return `${fmt(v)}${f.unit ? (f.unit === '%' || f.unit === 'm' ? f.unit : ` ${f.unit}`) : ''}`
 }
@@ -38,8 +38,7 @@ const badge = (f: OutlineField<unknown>): string => (f.provenance === 'missing' 
 /** The quick-stats strip: the figures a reader looks for first, in this order, when the outline has them. */
 const QUICK_KEYS = [
   'life', 'energyShield', 'mana', 'spirit', 'ehp', 'fireResist', 'coldResist', 'lightningResist', 'chaosResist',
-  'armour', 'damageReduction', 'evasion', 'evadeChance', 'deflectChance', 'maxHitPhysical', 'maxHitFire', 'maxHitCold',
-  'maxHitLightning', 'maxHitChaos', 'movementSpeed', 'powerCharges', 'frenzyCharges', 'enduranceCharges',
+  'armour', 'evasion', 'evadeChance', 'maxHitPhysical', 'maxHitFire', 'maxHitCold', 'maxHitLightning', 'maxHitChaos', 'movementSpeed',
 ]
 
 export function quickStats(o: CharacterOutline): OutlineField<unknown>[] {
@@ -58,32 +57,31 @@ export function quickStats(o: CharacterOutline): OutlineField<unknown>[] {
 export function sheetFileName(o: CharacterOutline, ext: 'html' | 'md', now = new Date()): string {
   const slug = (s: unknown) =>
     String(s ?? '')
-      .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '')
       .replace(/[^\w-]+/g, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '')
       .toLowerCase()
   const id = o.identity
-  const name = id.name.provenance === 'missing' ? 'character' : slug(id.name.value) || 'character'
-  const cls = id.ascendancy.provenance !== 'missing' ? slug(id.ascendancy.value) : id.className.provenance !== 'missing' ? slug(id.className.value) : ''
+  const name = slug(str(id.name)) || 'character'
+  const cls = slug(str(id.ascendancy) ?? str(id.className))
   return `${[name, cls, now.toISOString().slice(0, 10)].filter(Boolean).join('-')}-poe2-sheet.${ext}`
 }
 
+const missingOf = (o: CharacterOutline) => [...new Map(o.missing.map((m) => [m.key, m])).values()].filter((m) => !/\.(range|tier)$/.test(m.key))
+const str = (f: OutlineField<unknown>) => (f.provenance === 'missing' ? null : f.value)
 const present = (fs: OutlineField<unknown>[]) => fs.filter((f) => f.provenance !== 'missing')
-const titleOf = (o: CharacterOutline) => (o.identity.name.provenance === 'missing' ? 'Character' : String(o.identity.name.value))
+const titleOf = (o: CharacterOutline) => String(str(o.identity.name) ?? 'Character')
 const subtitleOf = (o: CharacterOutline) =>
   [o.identity.ascendancy, o.identity.className, o.identity.level]
     .filter((f) => f.provenance !== 'missing')
-    .map((f, i, a) => (f.key === 'level' ? `level ${fmt(f.value)}` : f.key === 'className' && a.some((x) => x.key === 'ascendancy') ? '' : String(f.value)))
-    .filter(Boolean)
+    .map((f) => (f.key === 'level' ? `level ${fmt(f.value)}` : String(f.value)))
     .join(' · ')
-const sourceOf = (o: CharacterOutline) =>
+export const sourceOf = (o: CharacterOutline) =>
   `${o.box === 'ninja' ? 'poe.ninja code' : 'PoB2 code'} · ${o.configMode === 'ninja' ? 'poe.ninja config' : o.configMode === 'own' ? 'own config' : 'no config'}`
 
-function stamp(x: SheetExtras): string {
+/** The freshness line the Sheet shows (game data, PoB pin, engine); the file adds when it was made. */
+export function freshness(x: SheetExtras): string {
   return [
-    `made ${x.generatedAt.slice(0, 16).replace('T', ' ')} UTC`,
     x.dataRevision ? `game data ${x.dataRevision}` : null,
     x.pobPin ? `PoB pin ${x.pobPin.slice(0, 7)}` : null,
     x.engine ? `PoB engine ${x.engine}` : 'PoB engine not run',
@@ -91,8 +89,9 @@ function stamp(x: SheetExtras): string {
     .filter(Boolean)
     .join(' · ')
 }
+const stamp = (x: SheetExtras) => `made ${x.generatedAt.slice(0, 16).replace('T', ' ')} UTC · ${freshness(x)}`
 
-const gemsOf = (g: CharacterOutline['skills'][number]) =>
+export const gemsOf = (g: CharacterOutline['skills'][number]) =>
   g.gems.map((x) => `${x.name}${x.level.value !== null ? ` ${x.level.value}` : ''}`).join(', ') || 'no gems'
 
 const itemLine = (it: OutlineItem) =>
@@ -100,6 +99,24 @@ const itemLine = (it: OutlineItem) =>
 
 const tierText = (l: OutlineItem['lines'][number]) =>
   [l.tier.provenance !== 'missing' ? `T${l.tier.value}` : null, l.range.provenance !== 'missing' ? valueText(l.range) : null].filter(Boolean).join(', ')
+
+const LEGEND = 'Sources: **observed** read from the code or poe.ninja · **PoB calc** Path of Building’s engine · **≈ est.** estimated here · **derived** arithmetic on observed values.'
+
+/** Each skill group (main first marked) and sub-skill row as a field: label carries the gems, value is the DPS or why it is missing. */
+const skillRows = (o: CharacterOutline): OutlineField<unknown>[] => [
+  ...o.skills.map((g) => ({ ...g.dps, label: `${g.label}${g.main ? ' (main)' : ''} — ${gemsOf(g)}` })),
+  ...o.otherFullDps.map((f) => ({ ...f, label: `${f.label.replace(/ DPS$/, '')} (sub-skill)` })),
+]
+
+/** The stat tables, in file order; Config carries its statement as a note. */
+const statSections = (o: CharacterOutline): [string, OutlineField<unknown>[], string?][] => [
+  ['Character', present(o.character)],
+  ['Defensive', present(o.defensive)],
+  ['Recovery', present(o.recovery)],
+  ['Passive tree', present([...o.tree.points, ...o.tree.keystones, ...o.tree.ascendancyNodes])],
+  ['Config', present(o.config.settings), o.config.statement],
+  ['Quest rewards', present(o.config.questRewards)],
+]
 
 // ---------- Markdown ----------
 
@@ -109,11 +126,7 @@ export function outlineToMarkdown(o: CharacterOutline, x: SheetExtras): string {
   const table = (fs: OutlineField<unknown>[]) => (fs.length ? ['| Stat | Value | Source |', '|---|---|---|', ...fs.map((f) => row(f))] : ['_none_'])
   md.push(`# ${titleOf(o)}`, '', `**${subtitleOf(o)}**  `, `${sourceOf(o)} · ${stamp(x)}`, '')
   md.push('## Quick stats', '', ...table(quickStats(o)), '')
-  md.push('## Skills', '', '| Group | DPS | Source | Gems |', '|---|---|---|---|')
-  for (const g of o.skills) md.push(`| ${g.main ? '**' + g.label + '** (main)' : g.label} | ${g.dps.provenance === 'missing' ? '—' : valueText(g.dps)} | ${badge(g.dps)} | ${gemsOf(g)} |`)
-  for (const f of o.otherFullDps) md.push(`| ${f.label.replace(/ DPS$/, '')} (sub-skill) | ${valueText(f)} | ${badge(f)} | |`)
-  md.push('')
-  md.push('## Stats', '', '### Character', '', ...table(present(o.character)), '', '### Defensive', '', ...table(present(o.defensive)), '', '### Recovery', '', ...table(present(o.recovery)), '')
+  md.push('## Skills', '', ...table(skillRows(o)), '')
   md.push('## Gear', '')
   for (const it of [...o.equipment, ...o.utility]) {
     md.push(`- **${itemLine(it)}**`)
@@ -122,12 +135,9 @@ export function outlineToMarkdown(o: CharacterOutline, x: SheetExtras): string {
       md.push(`  - ${valueText(l.text)}${t ? ` _(${t})_` : ''}`)
     }
   }
-  md.push('', '## Passive tree', '', ...table(present([...o.tree.points, ...o.tree.keystones, ...o.tree.ascendancyNodes])), '')
-  md.push('## Config', '', `_${o.config.statement}_`, '', ...table(present(o.config.settings)), '')
-  md.push('## Quest rewards', '', ...table(present(o.config.questRewards)), '')
-  const missing = [...new Map(o.missing.map((m) => [m.key, m])).values()].filter((m) => !/\.(range|tier)$/.test(m.key))
-  md.push(`## Not in the code (${missing.length})`, '', ...missing.map((m) => `- ${m.label}: ${m.reason}`), '')
-  md.push('---', '', 'Sources: **observed** read from the code or poe.ninja · **PoB calc** Path of Building’s engine · **≈ est.** estimated here · **derived** arithmetic on observed values.')
+  for (const [t, fs, note] of statSections(o)) md.push(`## ${t}`, '', ...(note ? [`_${note}_`, ''] : []), ...table(fs), '')
+  md.push(`## Not in the code (${missingOf(o).length})`, '', ...missingOf(o).map((m) => `- ${m.label}: ${m.reason}`), '')
+  md.push('---', '', LEGEND)
   if (x.shareLink) md.push('', `Open it: ${x.shareLink}`)
   return md.join('\n') + '\n'
 }
@@ -135,35 +145,22 @@ export function outlineToMarkdown(o: CharacterOutline, x: SheetExtras): string {
 // ---------- HTML ----------
 
 const esc = (s: unknown) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-const CSS = `
-:root{--bg:#0d0f14;--card:#151922;--line:#2a3140;--ink:#e8e2d0;--dim:#a49f92;--mute:#6f6b62;--gold:#c9a45c;--obs:#7fb08a;--calc:#7fa6d6;--est:#d6a35c}
-*{box-sizing:border-box;border-radius:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
-h1,h2{font-family:"EB Garamond",Georgia,serif;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);margin:0}
-h1{font-size:30px}h2{font-size:17px;margin:0 0 8px}
-.sub{color:var(--dim);margin:4px 0}.stamp{color:var(--mute);font:11px ui-monospace,Menlo,monospace}
-section{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-top:14px}
-.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.q{border:1px solid var(--line);padding:8px}.q b{display:block;font-size:18px}.q span{font:10px ui-monospace,Menlo,monospace;text-transform:uppercase;color:var(--dim)}
-table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font:10px ui-monospace,Menlo,monospace;text-transform:uppercase;color:var(--dim)}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.b{font:10px ui-monospace,Menlo,monospace;padding:0 4px;border:1px solid currentColor;white-space:nowrap}
-.b-observed{color:var(--obs)}.b-calculated{color:var(--calc)}.b-estimate{color:var(--est)}.b-derived,.b-nominal{color:var(--dim)}
-.main td:first-child{color:var(--gold)}.gems{color:var(--mute);font-size:12px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-ul.items{list-style:none;padding:0;margin:0}ul.items>li{padding:6px 0;border-bottom:1px solid var(--line)}ul.items ul{margin:4px 0 0;padding-left:16px;color:var(--dim);font-size:12px}
-.t{color:var(--mute)}details summary{cursor:pointer;color:var(--dim)}textarea{width:100%;height:80px;background:var(--bg);color:var(--dim);border:1px solid var(--line);font:11px ui-monospace,monospace}
-a{color:var(--gold)}
-@media print{:root{--bg:#fff;--card:#fff;--line:#ccc;--ink:#111;--dim:#444;--mute:#666;--gold:#6b4f16;--obs:#2d6a3a;--calc:#1f4f8a;--est:#8a5a12}section{break-inside:avoid}details,.noprint{display:none}}
+const CSS = `body{margin:auto;max-width:960px;padding:16px;background:#0d0f14;color:#e8e2d0;font:14px system-ui,sans-serif}
+h1,h2,a{color:#c9a45c}h1,h2{font-family:Georgia,serif;text-transform:uppercase}
+section{border:1px solid #2a3140;padding:12px 16px;margin-top:14px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.q{border:1px solid #2a3140;padding:8px}.q b{display:block;font-size:18px}
+table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;border-bottom:1px solid #2a3140;text-align:left}.n{text-align:right}
+.b{font:10px monospace;border:1px solid;padding:0 4px;color:#7fa6d6}.b-observed{color:#7fb08a}.b-estimate{color:#d6a35c}
+.sub,.t,.q span,th{color:#a49f92;font-size:12px}ul.items{list-style:none;padding:0}textarea{width:100%}
+@media print{body{background:#fff;color:#111}details{display:none}section{break-inside:avoid}}
 `
 
 const hBadge = (f: OutlineField<unknown>) => {
   if (f.provenance === 'missing') return ''
   const l = labelOf(f.provenance)
-  return `<span class="b b-${l.label}" title="${esc(l.detail)}">${esc(l.text)}</span>`
+  return `<span class="b b-${l.label}">${esc(l.text)}</span>`
 }
 const hTable = (fs: OutlineField<unknown>[]) =>
   fs.length ? `<table>${fs.map((f) => `<tr><td>${esc(f.label)}</td><td class="n">${esc(valueText(f))}</td><td>${hBadge(f)}</td></tr>`).join('')}</table>` : '<p class="t">none</p>'
@@ -173,12 +170,6 @@ export function outlineToHtml(o: CharacterOutline, x: SheetExtras, code?: string
   const quick = quickStats(o)
     .map((f) => `<div class="q"><span>${esc(f.label)}</span><b>${esc(valueText(f))}</b>${hBadge(f)}</div>`)
     .join('')
-  const skills = `<table><tr><th>Group</th><th>DPS</th><th></th></tr>${o.skills
-    .map(
-      (g) =>
-        `<tr class="${g.main ? 'main' : ''}"><td>${esc(g.label)}${g.main ? ' (main)' : ''}<div class="gems">${esc(gemsOf(g))}</div></td><td class="n">${g.dps.provenance === 'missing' ? '—' : esc(valueText(g.dps))}</td><td>${hBadge(g.dps)}</td></tr>`,
-    )
-    .join('')}${o.otherFullDps.map((f) => `<tr><td>${esc(f.label.replace(/ DPS$/, ''))} <span class="t">(sub-skill)</span></td><td class="n">${esc(valueText(f))}</td><td>${hBadge(f)}</td></tr>`).join('')}</table>`
   const gear = `<ul class="items">${[...o.equipment, ...o.utility]
     .map(
       (it) =>
@@ -190,20 +181,17 @@ export function outlineToHtml(o: CharacterOutline, x: SheetExtras, code?: string
           .join('')}</ul></li>`,
     )
     .join('')}</ul>`
-  const missing = [...new Map(o.missing.map((m) => [m.key, m])).values()].filter((m) => !/\.(range|tier)$/.test(m.key))
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titleOf(o))} — PoE2 character sheet</title><style>${CSS}</style></head><body><main>
 <h1>${esc(titleOf(o))}</h1><p class="sub">${esc(subtitleOf(o))}</p><p class="stamp">${esc(sourceOf(o))} · ${esc(stamp(x))}</p>
 ${hSection('Quick stats', `<div class="quick">${quick}</div>`)}
-${hSection('Skills', skills)}
-<div class="cols">${hSection('Character', hTable(present(o.character)))}${hSection('Defensive', hTable(present(o.defensive)))}${hSection('Recovery', hTable(present(o.recovery)))}</div>
+${hSection('Skills', hTable(skillRows(o)))}
 ${hSection('Gear', gear)}
-<div class="cols">${hSection('Passive tree', hTable(present([...o.tree.points, ...o.tree.keystones, ...o.tree.ascendancyNodes])))}${hSection('Quest rewards', hTable(present(o.config.questRewards)))}</div>
-${hSection('Config', `<p class="sub">${esc(o.config.statement)}</p>${hTable(present(o.config.settings))}`)}
-${hSection(`Not in the code (${missing.length})`, `<details><summary>Show what a code does not carry, and why</summary><ul>${missing.map((m) => `<li>${esc(m.label)}: ${esc(m.reason)}</li>`).join('')}</ul></details>`)}
-<section><p class="t">Sources: <span class="b b-observed">observed</span> read from the code or poe.ninja · <span class="b b-calculated">PoB calc</span> Path of Building’s engine · <span class="b b-estimate">≈ est.</span> estimated here · <span class="b b-derived">derived</span> arithmetic on observed values.</p>
-${x.shareLink ? `<p>Open it: <a href="${esc(x.shareLink)}">${esc(x.shareLink.length > 90 ? x.shareLink.slice(0, 90) + '…' : x.shareLink)}</a></p>` : ''}
-${code ? `<details class="noprint"><summary>Path of Building code</summary><textarea readonly>${esc(code)}</textarea></details>` : ''}</section>
+<div>${statSections(o).map(([t, fs, n]) => hSection(t, (n ? `<p class="sub">${esc(n)}</p>` : '') + hTable(fs))).join('')}</div>
+${hSection(`Not in the code (${missingOf(o).length})`, `<details><summary>Show what a code does not carry, and why</summary><ul>${missingOf(o).map((m) => `<li>${esc(m.label)}: ${esc(m.reason)}</li>`).join('')}</ul></details>`)}
+<section><p class="t">${esc(LEGEND.replace(/\*\*/g, ''))}</p>
+${x.shareLink ? `<p><a href="${esc(x.shareLink)}">Open it</a></p>` : ''}
+${code ? `<details><summary>Path of Building code</summary><textarea readonly>${esc(code)}</textarea></details>` : ''}</section>
 </main></body></html>
 `
 }

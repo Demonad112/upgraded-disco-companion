@@ -21,20 +21,17 @@ export interface OutlineDiff {
 }
 
 const num = (f: OutlineField<unknown> | undefined): number | null => (f && f.provenance !== 'missing' && typeof f.value === 'number' ? f.value : null)
-const str = (f: OutlineField<unknown> | undefined): string | null => (f && f.provenance !== 'missing' ? String(f.value) : null)
+const str = (f: OutlineField<unknown>): string | null => (f.provenance !== 'missing' ? String(f.value) : null)
 
 export function diffOutlines(a: CharacterOutline, b: CharacterOutline): OutlineDiff {
   const stats: OutlineDiffRow[] = []
   const add = (section: string, fa: OutlineField<unknown>[], fb: OutlineField<unknown>[]) => {
+    const ma = new Map(fa.map((f) => [f.key, f]))
     const mb = new Map(fb.map((f) => [f.key, f]))
-    const seen = new Set<string>()
-    for (const f of [...fa, ...fb]) {
-      if (seen.has(f.key)) continue
-      seen.add(f.key)
-      const x = num(fa.find((y) => y.key === f.key))
-      const y = num(mb.get(f.key))
-      if (x === null && y === null) continue
-      if (x !== null && y !== null && Math.abs(x - y) < 1e-9) continue
+    for (const [k, f] of new Map([...ma, ...mb])) {
+      const x = num(ma.get(k))
+      const y = num(mb.get(k))
+      if (x === y || (x === null && y === null)) continue
       stats.push({ section, label: f.label, a: x, b: y, delta: x !== null && y !== null ? y - x : null, ...(f.unit ? { unit: f.unit } : {}) })
     }
   }

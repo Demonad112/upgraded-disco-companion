@@ -31,7 +31,7 @@ import type { ModTiersState } from '@/lib/useModTiers'
 import type { PassiveTreeState } from '@/lib/usePassiveTree'
 import { characterShareLink } from '@/lib/pobLink'
 import { SHIPPED_DATA_VERSION } from '@/lib/constants'
-import { downloadText, fmt, outlineToHtml, outlineToMarkdown, sheetFileName, valueText, type SheetExtras } from '@/lib/sheetExport'
+import { downloadText, fmt, freshness, gemsOf, outlineToHtml, outlineToMarkdown, sheetFileName, sourceOf, valueText, type SheetExtras } from '@/lib/sheetExport'
 import { diffOutlines } from '@/lib/outlineDiff'
 import pobCalcLock from '../../../pob-calc.lock.json'
 
@@ -55,24 +55,17 @@ const WHY_KEYS: Record<string, string> = {
 }
 
 function Why({ b }: { b: StatBreakdown }) {
-  const parts = b.contributions.filter((c) => c.value !== 0)
+  const parts = b.contributions.filter((c) => c.value !== 0).map((c) => `${c.source.itemName ?? (c.source.label || c.source.kind)} ${c.value > 0 ? '+' : ''}${fmt(c.value)}${c.modKind === 'increased' ? '% inc' : ''}`)
   return (
-    <details className="w-full text-xs text-ink-dim" data-testid="sheet-why">
-      <summary className="cursor-pointer text-ink-mute">Why this number</summary>
-      <p className="mt-1 text-ink-mute">
+    <details className="w-full text-xs text-ink-mute" data-testid="sheet-why">
+      <summary className="cursor-pointer">Why this number</summary>
+      <p className="mt-1">
         base {fmt(b.base)} · {fmt(b.inc)}% increased{b.more !== 1 ? ` · ×${fmt(b.more)} more` : ''} → {fmt(b.total)}
         {b.cap !== null ? ` (cap ${fmt(b.cap)})` : ''}
       </p>
-      <ul className="mt-1 space-y-0.5">
-        {parts.map((c, i) => (
-          <li key={i} className="flex justify-between gap-3">
-            <span className="min-w-0 break-words">{c.source.itemName ?? (c.source.label || c.source.kind)}</span>
-            <span className="tabular">
-              {c.value > 0 ? '+' : ''}
-              {fmt(c.value)}
-              {c.modKind === 'increased' ? '% inc' : ''}
-            </span>
-          </li>
+      <ul className="mt-1 text-ink-dim">
+        {parts.map((t, i) => (
+          <li key={i}>{t}</li>
         ))}
       </ul>
     </details>
@@ -236,7 +229,6 @@ export function CharacterSheet({
   const o = outline
   const unique = new Map(o.missing.map((m) => [m.key, m]))
   const missing = [...unique.values()].filter((m) => proDetail || !/\.(range|tier)$/.test(m.key))
-  const fresh = extras()
   const copyMd = async () => {
     try {
       await navigator.clipboard.writeText(outlineToMarkdown(o, extras()))
@@ -251,14 +243,12 @@ export function CharacterSheet({
     <div className="grid-cards" data-testid="character-sheet" data-box={o.box} data-config={o.configMode}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-ink-dim">
-          {o.box === 'ninja' ? 'poe.ninja code' : 'PoB2 code'} · {o.configMode === 'ninja' ? 'poe.ninja config' : o.configMode === 'own' ? 'your own config' : 'no config'}
+          {sourceOf(o)}
         </p>
         <ProToggle />
       </div>
       <p className="font-mono text-[length:var(--fs-11)] uppercase tracking-wide text-ink-mute" data-testid="sheet-freshness">
-        {[fresh.dataRevision ? `game data ${fresh.dataRevision}` : null, fresh.pobPin ? `PoB pin ${fresh.pobPin.slice(0, 7)}` : null, fresh.engine ? `PoB engine ${fresh.engine}` : 'PoB engine not run']
-          .filter(Boolean)
-          .join(' · ')}
+        {freshness(extras())}
       </p>
       <div className="flex flex-wrap items-center gap-2" data-testid="sheet-export">
         <Button size="sm" onClick={() => downloadText(sheetFileName(o, 'html'), 'text/html', outlineToHtml(o, extras(), input.code))}>
@@ -270,7 +260,7 @@ export function CharacterSheet({
         <Button size="sm" onClick={() => void copyMd()}>
           Copy Markdown
         </Button>
-        <span role="status" aria-live="polite" className="text-[length:var(--fs-11)] text-ink-mute">
+        <span role="status" className="text-[length:var(--fs-11)] text-ink-mute">
           {copied}
         </span>
       </div>
@@ -294,15 +284,11 @@ export function CharacterSheet({
         {o.config.settings.length ? <Fields fields={o.config.settings} /> : null}
       </Group>
 
-      <Group id="sheet-character" title="Stats: character">
-        <Fields fields={o.character} />
-      </Group>
-      <Group id="sheet-defensive" title="Stats: defensive">
-        <Fields fields={o.defensive} />
-      </Group>
-      <Group id="sheet-recovery" title="Stats: recovery">
-        <Fields fields={o.recovery} />
-      </Group>
+      {(['character', 'defensive', 'recovery'] as const).map((k) => (
+        <Group key={k} id={`sheet-${k}`} title={`Stats: ${k}`}>
+          <Fields fields={o[k]} />
+        </Group>
+      ))}
 
       <Group id="sheet-main-skill" title="Main skill">
         <Fields fields={[o.mainSkill.name, ...o.mainSkill.stats, o.mainSkill.damageMix]} />
@@ -313,7 +299,7 @@ export function CharacterSheet({
           <div key={g.index} className="border-b border-line/60 py-1.5 last:border-b-0">
             <Field f={g.dps} label={g.label} />
             <p className="pb-1 text-xs text-ink-mute">
-              {g.gems.map((x) => `${x.name}${x.level.value !== null ? ` ${x.level.value}` : ''}`).join(', ') || 'no gems'}
+              {gemsOf(g)}
             </p>
             {g.stats.length ? <Fields fields={g.stats} /> : null}
           </div>
@@ -326,28 +312,25 @@ export function CharacterSheet({
         ) : null}
       </Group>
 
-      <section id="sheet-equipment" aria-labelledby="sheet-equipment-title" className="card p-4 sm:p-5">
-        <h3 id="sheet-equipment-title" className="text-sm font-semibold text-ink">
-          Equipment
-        </h3>
-        <ul className="mt-2">
-          {o.equipment.map((it) => (
-            <ItemCard key={it.slot} item={it} pro={proDetail} />
-          ))}
-        </ul>
-      </section>
-      {o.utility.length ? (
-        <section id="sheet-utility" aria-labelledby="sheet-utility-title" className="card p-4 sm:p-5">
-          <h3 id="sheet-utility-title" className="text-sm font-semibold text-ink">
-            Flasks and charms
-          </h3>
-          <ul className="mt-2">
-            {o.utility.map((it) => (
-              <ItemCard key={it.slot} item={it} pro={proDetail} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {(
+        [
+          ['equipment', 'Equipment', o.equipment],
+          ['utility', 'Flasks and charms', o.utility],
+        ] as const
+      ).map(([id, title, list]) =>
+        list.length ? (
+          <section key={id} id={`sheet-${id}`} aria-labelledby={`sheet-${id}-title`} className="card p-4 sm:p-5">
+            <h3 id={`sheet-${id}-title`} className="text-sm font-semibold text-ink">
+              {title}
+            </h3>
+            <ul className="mt-2">
+              {list.map((it) => (
+                <ItemCard key={it.slot} item={it} pro={proDetail} />
+              ))}
+            </ul>
+          </section>
+        ) : null,
+      )}
 
       <Group id="sheet-tree" title="Passive tree" note="Shown, not analysed.">
         <Fields fields={[...o.tree.points, ...o.tree.keystones, ...o.tree.ascendancyNodes]} />
@@ -404,23 +387,23 @@ function Compare({ base, input, tree, items }: { base: CharacterOutline; input: 
       setOther(buildCharacterOutline(snap, { box: input.box, config: input.config, tree, items }))
     } catch (e) {
       setOther(null)
-      setError(`Could not read that code: ${(e as Error).message}`)
+      setError((e as Error).message)
     }
   }
   const diff = other ? diffOutlines(base, other) : null
-  const sign = (n: number) => `${n > 0 ? '+' : ''}${fmt(Math.round(n * 100) / 100)}`
+  const cell = (n: number | null) => (n === null ? '—' : fmt(n))
   return (
     <details id="sheet-compare" className="card p-4 sm:p-5" data-testid="sheet-compare">
       <summary className="cursor-pointer list-none">
         <h3 className="inline text-sm font-semibold text-ink">Compare with another build</h3>
       </summary>
-      <p className="mt-1 text-xs text-ink-dim">Paste a second PoB code (an older version, a friend&apos;s build). Both are read the same way.</p>
       <textarea
         value={code}
         onChange={(e) => setCode(e.target.value)}
         rows={3}
         className="mt-2 w-full border border-line bg-[var(--data-fill)] p-2 font-mono text-xs text-ink"
-        aria-label="Second PoB code"
+        aria-label="Second PoB code to compare"
+        placeholder="Paste a second PoB code"
       />
       <Button size="sm" onClick={() => void run()} disabled={!code.trim()}>
         Compare
@@ -434,10 +417,10 @@ function Compare({ base, input, tree, items }: { base: CharacterOutline; input: 
               {diff.stats.map((r) => (
                 <tr key={`${r.section}:${r.label}`} className="border-b border-line/60">
                   <td className="py-1 text-ink-dim">{r.label}</td>
-                  <td className="tabular text-right">{r.a === null ? '—' : fmt(r.a)}</td>
-                  <td className="tabular text-right">{r.b === null ? '—' : fmt(r.b)}</td>
+                  <td className="tabular text-right">{cell(r.a)}</td>
+                  <td className="tabular text-right">{cell(r.b)}</td>
                   <td className={`tabular text-right ${r.delta === null ? 'text-ink-mute' : r.delta > 0 ? 'text-good' : 'text-danger'}`}>
-                    {r.delta === null ? '' : `${sign(r.delta)}${r.unit === '%' ? '%' : ''}`}
+                    {r.delta === null ? '' : `${r.delta > 0 ? '+' : ''}${fmt(r.delta)}${r.unit === '%' ? '%' : ''}`}
                   </td>
                 </tr>
               ))}
