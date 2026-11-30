@@ -76,6 +76,11 @@ test('asks before edits to quality thresholds and budgets', async () => {
     'scripts/route-weight.mjs',
     '/repo/packages/core/vitest.config.ts',
     'apps/web/vitest.config.mts',
+    '/repo/.claude/settings.json',
+    'C:\\repo\\.claude\\settings.local.json',
+    '/repo/.claude/hooks/block-generated-edits.mjs',
+    '/repo/.claude/hooks/cloud-setup.sh',
+    '.github/workflows/pr-body-guard.yml',
   ]) {
     assert.equal(isQualityGate(p), true, p);
     const r = run('Edit', p);
@@ -84,7 +89,7 @@ test('asks before edits to quality thresholds and budgets', async () => {
     assert.equal(out.permissionDecision, 'ask', p);
     assert.match(out.permissionDecisionReason, /threshold|budget/i);
   }
-  for (const p of ['scripts/route-weight.test.mjs', 'packages/core/src/index.ts', 'docs/lighthouserc.md']) {
+  for (const p of ['scripts/route-weight.test.mjs', 'packages/core/src/index.ts', 'docs/lighthouserc.md', '/repo/.claude/skills/perf-budget/SKILL.md', '.github/workflows/ci.yml']) {
     assert.equal(isQualityGate(p), false, p);
   }
 });

@@ -28,10 +28,13 @@ const REMIND_DIRS = ['apps/web/src/data/', 'packages/data/scripts/'];
 
 const norm = (filePath) => filePath.replace(/\\/g, '/');
 
-// Quality gates: thresholds and budgets CI enforces. Lowering one to get green needs the owner's OK, so edits ask first.
+// Quality gates: thresholds and budgets CI enforces, plus the files that enforce them (Claude settings, these hooks, the
+// required `guard` workflow). Weakening one to get green needs the owner's OK, so edits ask first.
 export const GATE_REASON =
-  'Quality threshold or budget file. Fix the cause first; change a threshold or raise a budget only with the owner\'s OK.';
-const GATE = /(^|\/)(lighthouserc\.json|scripts\/route-weight\.mjs|vitest\.config\.[cm]?[jt]s)$/;
+  'Quality threshold, budget or guard file (thresholds, Claude settings or hooks, the guard workflow). Fix the cause first; ' +
+  'change it only with the owner\'s OK.';
+const GATE =
+  /(^|\/)(lighthouserc\.json|scripts\/route-weight\.mjs|vitest\.config\.[cm]?[jt]s|\.claude\/settings(\.local)?\.json|\.claude\/hooks\/[^/]+|\.github\/workflows\/pr-body-guard\.yml)$/;
 
 export function isQualityGate(filePath) {
   if (typeof filePath !== 'string' || !filePath) return false;
