@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { brotliCompressSync } from 'node:zlib'
 const out = 'apps/web/out'
 const routes = ['index.html', 'character/index.html', 'checklist/index.html', 'atlas/index.html', 'dashboard/index.html', 'trade/index.html', 'methodology/index.html', 'whats-new/index.html']
-const M = { 'react-dom': /react\.dev\/errors|__reactFiber/, 'next-router/runtime': /__next_f|NEXT_REDIRECT|app-router/, 'core:recommend': /one-shot-physical|res-chaos-under-cap/, 'core:ninja-client': /api\/character\?account/, 'core:trade': /trade2\/search|buildTradeUrl/, 'core:pob': /Path of Building|pobb\.in/, 'core:tree': /keystone/i, sky: /constellation/i, checklistData: /Clear the campaign|campaign/i, zod: /ZodError|invalid_type/, searchDialog: /SearchDialog|No results/, chat: /anthropic|api\.openai|messages"/, sw: /serviceWorker/, farmData: /waystone/i, atlasData: /atlas/i, turbopack: /TURBOPACK/ }
+const M = { 'react-dom': /react\.dev\/errors|__reactFiber/, 'next-router/runtime': /__next_f|NEXT_REDIRECT|app-router/, 'core:recommend': /one-shot-physical|res-chaos-under-cap/, 'core:ninja-client': /api\/character\?account/, 'core:trade': /trade2\/search|buildTradeUrl/, 'core:pob': /Path of Building|pobb\.in/, 'core:tree': /keystone/i, sky: /constellation/i, checklistData: /Clear the campaign|campaign/i, zod: /ZodError|invalid_type/, searchDialog: /SearchDialog|No results/, sw: /serviceWorker/, farmData: /waystone/i, atlasData: /atlas/i, turbopack: /TURBOPACK/ }
 const sz = new Map(); const per = {}
 for (const p of routes) {
   if (!existsSync(`${out}/${p}`)) { console.log('MISSING', p); continue }

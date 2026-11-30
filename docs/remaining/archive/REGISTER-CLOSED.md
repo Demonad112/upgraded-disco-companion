@@ -34,9 +34,9 @@ Status is `done`, `answered` or `parked`. A parked row comes back only if the ow
 | R41 | Deploy ninja-proxy: `cd services/ninja-proxy && vercel --prod` (CORS allowlist T20; cache/coalesce/503 L1) | L1-1 / A8 | done: proxy deployed 2026-11-06, root returns 200 |
 | AR2–AR8 | Atlas redesign: one current step, sticky command bar, colour-coded route legs, Locate/Follow/FIT, full screen, phone map + list sheet | AR1 | done 2026-11-18: see HISTORY (AR). |
 | R48 | Delete logs of failed guard runs (41174630514 and two on #58); they still hold the session URL | SB4-1 | done: logs of all 26 failed guard runs deleted 2026-11-06 |
-| PB-2a | Make `pob2-oracle` a required check | PB-2 | answered 2026-11-27 (owner: "answer anything with your best recommendations"): yes, 15 green runs and none red; a skipped run passes. Owner step 16 adds it |
+| PB-2a | Make `pob2-oracle` a required check | PB-2 | answered 2026-11-27 (owner: "answer anything with your best recommendations"): yes, 15 green runs and none red; a skipped run passes. Reverses PRO1-1 (declined 2026-11-14) for this check only; the blanket answer also closed PE-2, PB-5a and DATA-2. Owner step 16 adds it |
 | PE-2 | Make `pob-engine` a required check | PE | answered 2026-11-27: yes, 10 green runs and none red. Owner step 16 adds it |
-| PE-1 | Deploy `services/pob-engine` for free | PE | answered 2026-11-27 (owner: "Do all 4"): a free Hugging Face Docker Space (CPU basic, no card), deployed by `.github/workflows/pob-engine-space.yml`, inert until `HF_TOKEN`/`HF_SPACE` are set. Owner step 17 |
+| PE-1 | Deploy `services/pob-engine` for free | PE | answered 2026-11-27 (owner: "Do all 4", which four is not recorded): a free Hugging Face Docker Space (CPU basic, no card), deployed by `.github/workflows/pob-engine-space.yml`, inert until `HF_TOKEN`/`HF_SPACE` are set. Owner step 17 |
 
 ## 4. Code and data follow-ups (class C)
 | ID | Item | Size | Origin | Notes | Status |
