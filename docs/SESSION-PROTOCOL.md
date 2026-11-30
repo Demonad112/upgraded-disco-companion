@@ -9,6 +9,9 @@ No required reading. Read a file only when the task needs it; a prompt's `Owner 
    the end.
 3. Match the model to the plan's per-batch column (Sonnet unless the plan says Opus). Fast mode off.
 
+### Open questions
+Answer every question yourself with the recommended answer first (state the reason), then act. Ask only for Needs-owner kinds, and put the recommended answer first there too.
+
 ### Needs owner
 Don't implement these; add a row to `docs/remaining/REMAINING-WORK.md` § Owner queue with a recommended answer:
 design rules in `apps/web/CLAUDE.md`, CI behaviour or branch protection, data files or dependencies, policy in

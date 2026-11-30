@@ -76,7 +76,7 @@ git push -u origin variant/20261101-ember-glass
 
 Recorded from the 2026-10-22 audit (D1–D10 accepted 2026-10-22; D11–D15 accepted 2026-11-01). Full text is in git history.
 
-- D1 (2026-10-22): chat CSP allows the three provider origins in `connect-src` (bring-your-own-key).
+- D1 (2026-10-22): chat CSP allows the three provider origins in `connect-src` (bring-your-own-key). Superseded 2026-11-30 (owner: remove chat): the feature, its core module and the three origins are deleted.
 - D2 (2026-10-22): sky dim via CSS instead of canvas, gated on a screenshot match.
 - D3 (2026-10-22): quantised twinkle with 8 alpha levels (16 if stepping is visible).
 - D4 (2026-10-22): Dependabot grouped, weekly, max 5 open PRs, plus the CI `npm audit` step. Version updates paused since #152 (`open-pull-requests-limit: 0`); the `npm audit` step stays.

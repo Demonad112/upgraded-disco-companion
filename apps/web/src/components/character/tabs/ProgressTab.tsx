@@ -4,7 +4,6 @@ import { characterName } from '@/lib/characterName'
 import { checkTargets, snapshotKey } from '@poe2/core'
 import { Accordion } from '@/components/shared/Accordion'
 import { StatusChip } from '@/components/shared/Instruments'
-import { Chat } from '@/components/Chat'
 import { Progress } from '@/components/Progress'
 import { CompareCharacters } from '../CompareCharacters'
 import { Panel } from './Panel'
@@ -82,7 +81,6 @@ export default function ProgressTab({ analysis: a, history }: PanelProps) {
       >
         <CompareCharacters currentKey={snapshotKey(a.identity)} currentName={characterName(a)} bare />
       </Accordion>
-      <Chat analysis={a} />
     </Panel>
   )
 }

@@ -28,8 +28,8 @@ npm workspaces (`packages/*`, `apps/*`), Node >=22, TS strict. `packages/core` i
 
 - "Plan" means stop after the plan. "Fix"/"remove" means do it now. Record owner decisions in their words ("not yet" is deferred, not never).
 - Never lower a threshold, raise a budget, skip a test or amend a pushed commit to get green without the owner's OK. Red-then-green; no weaker tests.
-- Open questions: answer them yourself, act, state answer and reason. Exceptions are Needs-owner kinds (design rules, CI/branch protection, data/dependencies, `packages/*` policy, weaker tests, branch deletion): add an Owner queue row with a recommended answer (`docs/SESSION-PROTOCOL.md`). Blocked on one 3 times: stop and ask.
-- Attribution: use the tooling's commit trailers and PR footer, but never a Claude session URL (`claude.ai/code/session_…`) in trailers, PR bodies, comments, code or docs.
+- Open questions: answer them yourself with the recommended answer first, act, state answer and reason. Exceptions are Needs-owner kinds (design rules, CI/branch protection, data/dependencies, `packages/*` policy, weaker tests, branch deletion): add an Owner queue row with a recommended answer (`docs/SESSION-PROTOCOL.md`). Blocked on one 3 times: stop and ask.
+- Privacy: never put a Claude session URL (`claude.ai/code/session_…`) or personal details (anything beyond the GitHub username or an email) in commits, trailers, PRs, comments, code, docs or any public place. Use the tooling's trailers and footer minus the session line. Also set globally in `~/.claude/CLAUDE.md`.
 - Data shape change: grep `apps/web/e2e` for the old path and update specs in the same commit.
 - Context: batch independent tool calls; grep before reading; read whole files only to edit them; query `packages/data/generated/**` and big fixtures with `node -e`; cap listings, never errors or failing tests. Hand off at a task boundary.
 - End with a closeout: each item done, partial or not done, with evidence, and what is pending (CI, browser, real data).
