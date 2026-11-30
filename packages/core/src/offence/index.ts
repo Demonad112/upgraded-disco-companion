@@ -10,6 +10,7 @@ import { buildSkillInputs, type OffenceData } from './input.js'
 import { calcPass } from './pass.js'
 import { FULL_DPS_HINT, applySelfCheck, type DamageMixShare, type RawEstimate, type SelfCheckReport } from './self-check.js'
 import type { PassOutput } from './pass.js'
+import { matchFullDps } from '../pob/full-dps.js'
 
 export { parseModLine } from './parse.js'
 export { DEFAULT_ENEMY_RESIST, enemyFromConfig, type OffenceData } from './input.js'
@@ -29,17 +30,18 @@ export function damageMixOf(out: PassOutput): DamageMixShare[] | null {
 
 /**
  * `exactOnly` (own/none config, success criterion 4): no estimate is made; the list holds the main skill at the
- * code's TotalDPS and each skill the code carries a Full DPS row for, at that row's value.
+ * code's TotalDPS and each skill the code carries a Full DPS row for, at that row's value. Otherwise a skill with a
+ * row still shows the row (the code is the truth); only skills without one get the calibrated estimate.
  */
 export function estimateOffence(snap: PobSnapshot, data: OffenceData, opts: { showAnyway?: boolean; exactOnly?: boolean } = {}): SelfCheckReport {
   const inputs = buildSkillInputs(snap, data)
   const main = snap.build.mainSocketGroup ?? 0
+  const match = matchFullDps(snap)
+  const rowOf = (group: number, name: string) => match.byGroup.get(group)?.find((r) => r.name === name)?.value
   if (opts.exactOnly) {
-    const fullDps = new Map<string, number>()
-    for (const r of snap.fullDpsSkills) if (r.value !== null) fullDps.set(r.stat.replace(/^\d+x /, ''), r.value)
     const codeDps = snap.playerStats.TotalDPS ?? 0
     const skills = inputs.flatMap((s) => {
-      const value = s.group === main && codeDps > 0 ? codeDps : fullDps.get(s.name)
+      const value = s.group === main && codeDps > 0 ? codeDps : rowOf(s.group, s.name)
       return value === undefined ? [] : [{ group: s.group, name: s.name, value, label: null, reason: null, unread: [], mix: null }]
     })
     return { state: 'exact', ratio: null, errorPct: null, mainGroup: main, mainEstimate: null, skills, fullDpsHint: FULL_DPS_HINT }
@@ -55,5 +57,12 @@ export function estimateOffence(snap: PobSnapshot, data: OffenceData, opts: { sh
       mix: out ? damageMixOf(out) : null,
     }
   })
-  return applySelfCheck(rows, main, snap.playerStats.TotalDPS ?? 0, opts)
+  const report = applySelfCheck(rows, main, snap.playerStats.TotalDPS ?? 0, opts)
+  return {
+    ...report,
+    skills: report.skills.map((k) => {
+      const row = k.group === report.mainGroup ? undefined : rowOf(k.group, k.name)
+      return row === undefined ? k : { ...k, value: row, label: null }
+    }),
+  }
 }

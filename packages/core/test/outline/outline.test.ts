@@ -184,6 +184,28 @@ describe('pob2-own: the owner’s own config, listed as PoB’s Configuration ta
   const o = buildCharacterOutline(await readPobSnapshotFromCode(readFileSync(own, 'utf8').trim()), { box: 'pob', config: 'own' })
   const shown = Object.fromEntries(o.config.settings.map((s) => [s.label === 'Condition' ? `Condition: ${s.value}` : s.label, s.value]))
 
+  it('every field marked pob-export with a stat is exactly that PlayerStat (nothing relabelled as observed)', async () => {
+    const stats = (await readPobSnapshotFromCode(readFileSync(own, 'utf8').trim())).playerStats
+    const fields = [...o.character, ...o.defensive, ...o.recovery, ...o.mainSkill.stats].filter((f) => f.provenance === 'pob-export' && f.stat)
+    expect(fields.length).toBeGreaterThan(20)
+    // A multiplier PoB stores as a fraction (EffectiveMovementSpeedMod 1.426) is shown as a whole percentage (143%).
+    for (const f of fields) expect([stats[f.stat!], Math.round(stats[f.stat!]! * 100)], f.key).toContain(f.value)
+  })
+
+  it('gives each group its own Full DPS row: PoB’s per-group figure, never a same-named group’s (B1)', () => {
+    const oracle = JSON.parse(readFileSync(fileURLToPath(new URL('../reference/pob2-own/groups.oracle.json', import.meta.url)), 'utf8')) as {
+      rows: { group: number; activeSkill: number; TotalDPS: number }[]
+    }
+    const pob = new Map(oracle.rows.filter((r) => r.activeSkill === 1).map((r) => [r.group, r.TotalDPS]))
+    const read = o.skills.filter((g) => g.dps.provenance === 'pob-export')
+    expect(read.length).toBeGreaterThan(5)
+    for (const g of read) expect(g.dps.value, `group ${g.index}`).toBeCloseTo(pob.get(g.index)!, 0)
+    // The tree-granted copies (16, 17) are not ticked for Full DPS: no row is theirs.
+    for (const i of [16, 17]) expect(o.skills.find((g) => g.index === i)!.dps.provenance).toBe('missing')
+    // Sub-skill rows no group runs by name are still shown, as read.
+    expect(o.otherFullDps.map((f) => f.label)).toEqual(['Projectile DPS', 'Charged Shockwave DPS'])
+  })
+
   it('lists every setting the code saved, in PoB’s words, with no blank value', () => {
     expect(shown).toMatchObject({
       Boss: 'Guardian/Pinnacle boss',
@@ -318,5 +340,17 @@ describe('poe.ninja fill for rows the code cannot carry', () => {
     expect(find(o, 'name')).toMatchObject({ value: 'Typed', provenance: 'pob-export' })
     for (const f of fields(o)) if (f.stat && f.provenance !== 'missing') expect(f.provenance, f.key).toBe('pob-export')
     expect(fields(o).filter((f) => f.stat).map((f) => [f.key, f.value])).toEqual(fields(ninja).filter((f) => f.stat).map((f) => [f.key, f.value]))
+  })
+})
+
+describe('sameModText (PB-14: a hand-off’s exact-id tiers land on the code’s line)', async () => {
+  const { sameModText, questLabel } = await import('../../src/outline/build.js')
+  it('ignores PoB markup, case and spacing, and nothing else', () => {
+    expect(sameModText('+23 to Intelligence', '+23 to [Intelligence|Intelligence]')).toBe(true)
+    expect(sameModText('Adds 14 to 24  Cold Damage', 'adds 14 to 24 [Cold] damage')).toBe(true)
+    expect(sameModText('+23 to Intelligence', '+24 to Intelligence')).toBe(false)
+  })
+  it('puts a separator back into PoB’s quest keys', () => {
+    expect(questLabel("questAct 4Halls Of The DeadTasalio's Test")).toBe("Act 4 · Halls Of The Dead · Tasalio's Test")
   })
 })

@@ -1,8 +1,8 @@
 /**
  * Reconciliation harness.
  *
- * CORRECTNESS RULE: poe.ninja's computed stats are authoritative, but we do NOT
- * silently prefer either source. When our local Tier 3 formulas, or PoB's own
+ * CORRECTNESS RULE: the PoB2 code's numbers are the truth (root CLAUDE.md); this harness
+ * compares sources to measure error, and does NOT silently prefer one. When our local Tier 3 formulas, or PoB's own
  * exported `PlayerStat` values, disagree with poe.ninja, that disagreement is
  * FLAGGED and surfaced. Silently picking a winner is how a wrong number ships
  * looking confident.
