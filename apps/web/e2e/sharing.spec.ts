@@ -6,6 +6,7 @@ const importUrl = `character/?import=${encodeURIComponent(PROFILE_URL)}`
 async function importCharacter(page: import('@playwright/test').Page) {
   await page.goto(importUrl)
   await expect(page.getByRole('heading', { name: /Main/ }).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible({ timeout: 30_000 })
 }
 
 test('"Copy link" on a poe.ninja import copies a #pob= link that carries the build, not a refetch', async ({ page }) => {
@@ -59,7 +60,7 @@ test('a #pob= link opens the character with no server, then hands back the same 
 test('two imported characters can be compared', async ({ page }) => {
   await importCharacter(page)
   // Wait for this character's snapshot, then add a second character as if it
-  // had been imported before.
+  // has been imported before.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('poe2-endgame-companion:v1')?.includes('"snapshots":[{') ?? false))
     .toBe(true)
