@@ -22,7 +22,7 @@ npm workspaces (`packages/*`, `apps/*`), Node >=22, TS strict. `packages/core` i
 - Reference build: `packages/core/test/reference/{ninja-default,pob2-own}/decoded.md`, never decode a code again (skill `reference-build`).
 - Web app, data flow, proxy, `basePath`, design rules (owner only), Cloudflare Pages: `apps/web/CLAUDE.md`.
 - Session steps, Needs-owner kinds, owner queue, handoff prompts: `docs/SESSION-PROTOCOL.md`. Copy voice: `docs/COPY.md`. Perf budgets: skill `perf-budget`. Dependency bumps: `docs/DEPENDENCY-BUMPS.md`.
-- Cloud sessions: run `npm ci && npm run build -w @poe2/core` first; don't run `playwright install`. Never edit generated files, lockfiles or thresholds/budgets without the owner's OK.
+- Cloud sessions: the environment setup script runs `npm ci` and builds core; if `packages/core/dist` is missing, run `npm ci && npm run build -w @poe2/core`. Don't run `playwright install`. `.claude/settings.json` denies Edit/Write on generated files, oracle files and lockfiles and asks before edits to thresholds, budgets and guard files; never change them without the owner's OK (shell writes bypass the rules).
 
 ## Rules
 

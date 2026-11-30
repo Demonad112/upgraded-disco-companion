@@ -9,7 +9,7 @@ The oracle files never feed the site; `services/pob-engine` runs the same Lua (`
 
 ## Layout
 
-- `vendor/pob2/`: byte-identical copy of the PoB2 fork's calc files, pinned to the release the codes were written by. Written only by `npm run pob2:sync`, verified by `npm run pob2:verify`. Never edit it (the hook denies it). Use Grep, not Read, on its large `src/Data` and `src/TreeData`.
+- `vendor/pob2/`: byte-identical copy of the PoB2 fork's calc files, pinned to the release the codes were written by. Written only by `npm run pob2:sync`, verified by `npm run pob2:verify`. Never edit it (`.claude/settings.json` denies Edit/Write there; CI `pob2:verify` catches any other write). Use Grep, not Read, on its large `src/Data` and `src/TreeData`.
 - `tools/pob2/`: our own Lua (headless snapshot runner, busted specs, data exporters in `tools/pob2/export/`). `npm run build:pob -w @poe2/data` rebuilds the generated data from them (no `POB2_DIR`).
 
 ## Commands

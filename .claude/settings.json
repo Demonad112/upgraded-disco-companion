@@ -3,5 +3,35 @@
   "attribution": {
     "commit": "Co-Authored-By: Claude <noreply@anthropic.com>",
     "pr": "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "permissions": {
+    "deny": [
+      "Edit(**/vendor/pob2/**)",
+      "Write(**/vendor/pob2/**)",
+      "Edit(**/packages/data/generated/**)",
+      "Write(**/packages/data/generated/**)",
+      "Edit(**/packages/core/test/reference/*/oracle.json)",
+      "Write(**/packages/core/test/reference/*/oracle.json)",
+      "Edit(**/packages/core/test/reference/*/groups.oracle.json)",
+      "Write(**/packages/core/test/reference/*/groups.oracle.json)",
+      "Edit(**/apps/web/out/**)",
+      "Write(**/apps/web/out/**)",
+      "Edit(**/package-lock.json)",
+      "Write(**/package-lock.json)"
+    ],
+    "ask": [
+      "Edit(**/scripts/route-weight.mjs)",
+      "Write(**/scripts/route-weight.mjs)",
+      "Edit(**/lighthouserc.json)",
+      "Write(**/lighthouserc.json)",
+      "Edit(**/vitest.config.*)",
+      "Write(**/vitest.config.*)",
+      "Edit(**/.claude/settings.json)",
+      "Write(**/.claude/settings.json)",
+      "Edit(**/.claude/settings.local.json)",
+      "Write(**/.claude/settings.local.json)",
+      "Edit(**/.github/workflows/pr-body-guard.yml)",
+      "Write(**/.github/workflows/pr-body-guard.yml)"
+    ]
   }
 }

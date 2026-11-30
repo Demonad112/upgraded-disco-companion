@@ -11,4 +11,4 @@
 
 The oracle is a CI guard only (job `pob2-oracle`, `-- --check`): it must reproduce every PlayerStat the code carries, and the groups oracle's main group must equal the code's TotalDPS (`scripts/pob2/run.test.mjs`, `../pob2-oracle.test.ts`, `../pob2-groups-oracle.test.ts`). If it does not, the engine pin or the runner is wrong, never the code. Nothing here is shown on the site.
 
-The oracle files are never edited by hand (the edit hook blocks it).
+The oracle files are never edited by hand (`.claude/settings.json` denies Edit/Write on them).
