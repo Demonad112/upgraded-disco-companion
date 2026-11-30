@@ -110,6 +110,8 @@
     24: 'Deflect Effect',
     25: 'Deflection Rating',
     26: 'Ward',
+    85: 'Energy Shield Recharge Rate',
+    87: 'Recharge Delay Reduction',
   }
   var SOURCE_KINDS = { 0: 'Base', 1: 'Passive', 2: 'Item', 5: 'Attribute', 7: 'Quest', 8: 'Derived' }
   var MOD_KINDS = { 0: 'flat', 1: 'increased' }
