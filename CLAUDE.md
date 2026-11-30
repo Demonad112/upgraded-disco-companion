@@ -21,7 +21,7 @@ npm workspaces (`packages/*`, `apps/*`), Node >=22, TS strict. `packages/core` i
 
 - Reference build: `packages/core/test/reference/{ninja-default,pob2-own}/decoded.md`, never decode a code again (skill `reference-build`).
 - Web app, data flow, proxy, `basePath`, design rules (owner only), Cloudflare Pages: `apps/web/CLAUDE.md`.
-- Session steps, Needs-owner kinds, owner queue, handoff prompts: `docs/SESSION-PROTOCOL.md`. Copy voice: `docs/COPY.md`. Perf budgets: skill `perf-budget`. Dependency bumps: `docs/DEPENDENCY-BUMPS.md`. Handoff overrides: `.claude/handoff.md`.
+- Session steps, Needs-owner kinds, owner queue, handoff prompts: `docs/SESSION-PROTOCOL.md`. Copy voice: `docs/COPY.md`. Perf budgets: skill `perf-budget`. Dependency bumps: `docs/DEPENDENCY-BUMPS.md`.
 - Cloud sessions: the SessionStart hook installs and builds core (a FAILED line means it didn't); don't run `playwright install`. Hooks deny edits to generated files and ask before edits to thresholds and budgets.
 
 ## Rules
