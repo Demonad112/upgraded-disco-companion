@@ -3,7 +3,8 @@
  * Source: tools/userscript/bookmarklet.js. The web build turns it into a javascript: URL at /tools/bookmarklet.txt
  * (apps/web/scripts/copy-tools.mjs), which the help panel on /character shows for copying.
  *
- * Run it on a poe.ninja PoE2 character page. It reads the character API same-origin, then opens
+ * Run it on a poe.ninja PoE2 character page. It reads what the page loaded (its model request, else the PoB code it
+ * shows), then opens
  * <app>/character/#handoff=<base64url(deflate-raw(JSON {v:1, code, charModel, url, at}))> in this tab. The fragment
  * never reaches a server. Without CompressionStream, or when the link would be too long, it copies the PoB code and
  * opens the companion for pasting.
@@ -25,43 +26,53 @@
       return s;
     }
   };
-  var e = encodeURIComponent;
-  var path = e(dec(m[1]).replace('#', '-')) + '/' + e(dec(m[2])) + '/' + e(dec(m[3]));
+  var name = dec(m[3]);
   var page = location.href.split('#')[0];
+  var pobOf = function (model) {
+    return model && typeof model.pathOfBuildingExport === 'string' ? model.pathOfBuildingExport.trim() : '';
+  };
 
-  var readVersion = function () {
+  /* The model request the page itself made (no guessed API path), fetched again same-origin; null on any failure. */
+  var readModel = function () {
+    var urls = [];
+    try {
+      performance.getEntriesByType('resource').forEach(function (en) {
+        if (/\/model\/\d+(?:[?#]|$)/.test(en.name) && dec(en.name).indexOf('/' + name + '/model/') !== -1) urls.push(en.name);
+      });
+    } catch (err) {}
+    if (!urls.length) return Promise.resolve(null);
     var ctrl = new AbortController();
     var timer = setTimeout(function () {
       ctrl.abort();
-    }, 15000);
-    return fetch('/poe2/api/events/character/' + path, { credentials: 'same-origin', signal: ctrl.signal })
+    }, 10000);
+    return fetch(urls[urls.length - 1], { credentials: 'same-origin', signal: ctrl.signal })
       .then(function (res) {
-        if (res.status === 404) throw new Error('poe.ninja has no record of this character. Is the profile public?');
-        if (!res.ok || !res.body) throw new Error('poe.ninja returned ' + res.status + ' for the version.');
-        var reader = res.body.getReader();
-        var decoder = new TextDecoder();
-        var buf = '';
-        var pump = function () {
-          return reader.read().then(function (chunk) {
-            if (chunk.done) throw new Error('poe.ninja closed the version stream without a version.');
-            buf += decoder.decode(chunk.value, { stream: true });
-            var lines = buf.split('\n');
-            lines.pop();
-            var line = lines.find(function (l) {
-              return l.indexOf('data:') === 0;
-            });
-            if (!line) return pump();
-            reader.cancel().catch(function () {});
-            var parsed = JSON.parse(line.slice(5).trim());
-            if (typeof parsed.version !== 'number') throw new Error('poe.ninja returned no version. The profile may be private.');
-            return parsed.version;
-          });
-        };
-        return pump();
+        return res.ok ? res.json() : null;
+      })
+      .then(function (model) {
+        return model && typeof model === 'object' && !Array.isArray(model) ? model : null;
+      })
+      .catch(function () {
+        return null;
       })
       .finally(function () {
         clearTimeout(timer);
       });
+  };
+
+  /* The longest PoB code (zlib base64url, starts "eN") in an input or textarea, else in the page text. */
+  var codeFromPage = function () {
+    var best = '';
+    var take = function (text) {
+      var found = String(text || '').replace(/\s+/g, '').match(/eN[A-Za-z0-9_-]{200,}={0,2}/g);
+      if (found) found.forEach(function (c) {
+        if (c.length > best.length) best = c;
+      });
+    };
+    var fields = document.querySelectorAll('input, textarea');
+    for (var i = 0; i < fields.length; i++) take(fields[i].value);
+    if (!best && document.body) take(document.body.innerText);
+    return best;
   };
 
   var encode = function (payload) {
@@ -87,20 +98,19 @@
     else manual();
   };
 
-  readVersion()
-    .then(function (version) {
-      return fetch('/poe2/api/profile/characters/' + path + '/model/' + version, { credentials: 'same-origin' });
-    })
-    .then(function (res) {
-      if (!res.ok) throw new Error('poe.ninja returned ' + res.status + ' for the character.');
-      return res.json();
-    })
+  readModel()
     .then(function (model) {
-      var code = model && typeof model.pathOfBuildingExport === 'string' ? model.pathOfBuildingExport.trim() : '';
-      if (!code) throw new Error('poe.ninja sent no PoB code for this character.');
+      var code = pobOf(model);
+      if (!code) {
+        model = null;
+        code = codeFromPage();
+      }
+      if (!code) throw new Error('No PoB code on this page yet. Wait until the character has loaded, then tap the bookmark again.');
       if (typeof CompressionStream !== 'function') return copyFallback(code, 'This browser cannot pack the character into a link.');
       var at = Date.now();
-      return encode({ v: 1, code: code, charModel: model, url: page, at: at }).then(function (full) {
+      var payload = { v: 1, code: code, url: page, at: at };
+      if (model) payload.charModel = model;
+      return encode(payload).then(function (full) {
         var url = APP_URL + '/character/#handoff=' + full;
         if (url.length <= MAX_URL) return location.assign(url);
         return encode({ v: 1, code: code, url: page, at: at }).then(function (small) {

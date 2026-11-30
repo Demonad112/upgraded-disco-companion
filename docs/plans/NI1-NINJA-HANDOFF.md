@@ -12,10 +12,15 @@ character from poe.ninja to the companion in the user's own browser instead.
 
 ## Phase 2 (built)
 
-- `tools/userscript/poe2-companion.user.js`: button on poe.ninja PoE2 character pages; reads the event stream for the
-  version, then the model, same-origin; stores `{v:1, code, charModel, url, at}` in GM storage and opens
+- `tools/userscript/poe2-companion.user.js`: button on poe.ninja PoE2 character pages; reads what the page already
+  loaded, so no API path is guessed: the model request the page made (Resource Timing, observed from document-start,
+  fetched again same-origin), else the PoB code in the page's "Import code for Path of Building" box (code-only
+  hand-off, imported on poe.ninja's baseline). Stores `{v:1, code, charModel?, url, at}` in GM storage and opens
   `<app>/character/#handoff`. On the companion it moves the entry to `localStorage['poe2-ninja-handoff']` and fires the
   `poe2-ninja-handoff` event. GM storage, not `postMessage`, because the site's COOP `same-origin` cuts `window.opener`.
+  History: 1.0.0 guessed the API (event stream, then `/poe2/api/profile/characters/…/model/<v>`); the owner's first real
+  click on 2026-11-30 got 404 because the model moved under `/api/protected/` on 2026-11-18 (NP1-1), and the protected
+  path still failed on the phone, so 1.1.0 stopped calling the API. `@updateURL` lets Tampermonkey update itself.
 - `tools/userscript/bookmarklet.js`: same read, then `#handoff=<base64url(deflate-raw(JSON))>`; drops `charModel` if
   the link is over 1 MB; copies the code (or prompts) when `CompressionStream` is missing.
 - `apps/web/src/lib/ninjaHandoff.ts`: validation (version, PoB code shape, object `charModel`, 10-minute window, 60 s

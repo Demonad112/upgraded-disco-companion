@@ -15,26 +15,25 @@ const bookmarkletSource = read('../../../tools/userscript/bookmarklet.js')
 const PROFILE = 'https://poe.ninja/poe2/profile/Demonad112-2589/forbiddenrites/character/Yykiuy'
 const model = { name: 'Yykiuy', class: 'Monk', level: 90, pathOfBuildingExport: code, items: [{ id: 1 }] }
 
-/** poe.ninja's two endpoints: an event stream that never closes (first frame split across chunks), then the model. */
-function ninjaFetch() {
+const MODEL_URL = 'https://poe.ninja/api/protected/characters/poe2/profile/characters/Demonad112-2589/forbiddenrites/Yykiuy/model/42'
+const OTHER_MODEL_URL = 'https://poe.ninja/api/protected/characters/poe2/profile/characters/Demonad112-2589/forbiddenrites/Other/model/7'
+
+/**
+ * A poe.ninja character page as the tools see it: the requests it made (Resource Timing, with another character's model
+ * from earlier in the session), the model fetched again, and the code box. No API path is guessed: on 2026-11-30 the
+ * old guessed path 404'd on the live site.
+ */
+function ninjaPage({ modelLoaded = true, modelOk = true, field = code } = {}) {
   const calls: string[] = []
-  const fn = vi.fn(async (url: string) => {
+  const fetch = vi.fn(async (url: string) => {
     calls.push(url)
-    if (url.startsWith('/poe2/api/events/character/')) {
-      const enc = new TextEncoder()
-      const body = new ReadableStream<Uint8Array>({
-        start(c) {
-          c.enqueue(enc.encode(': keep-alive\n\nda'))
-          c.enqueue(enc.encode('ta: {"version": 42}\n\n'))
-          // Left open, like poe.ninja's stream.
-        },
-      })
-      return new Response(body, { status: 200 })
-    }
-    if (url.endsWith('/model/42')) return new Response(JSON.stringify(model), { status: 200 })
-    return new Response('nope', { status: 404 })
+    if (modelOk && url === MODEL_URL) return new Response(JSON.stringify(model), { status: 200 })
+    return new Response('challenge', { status: 403 })
   })
-  return { fn, calls }
+  const entries = [{ name: 'https://web.poecdn.com/icon.png' }, ...(modelLoaded ? [{ name: MODEL_URL }] : []), { name: OTHER_MODEL_URL }]
+  const performance = { getEntriesByType: () => entries, setResourceTimingBufferSize: vi.fn() }
+  const fields = [{ value: '' }, { value: field }]
+  return { calls, fetch, performance, querySelectorAll: () => fields }
 }
 
 afterEach(() => {
@@ -48,26 +47,51 @@ describe('bookmarklet', () => {
     expect(() => new Function(decodeURIComponent(url.slice('javascript:'.length)))).not.toThrow()
   })
 
-  it('reads the character on poe.ninja and opens a #handoff= link the page decodes', async () => {
-    const { fn, calls } = ninjaFetch()
+  function runBookmarklet(page: ReturnType<typeof ninjaPage>) {
     const assign = vi.fn()
     const alert = vi.fn()
-    vi.stubGlobal('fetch', fn)
+    vi.stubGlobal('fetch', page.fetch)
+    vi.stubGlobal('performance', page.performance)
+    vi.stubGlobal('document', { querySelectorAll: page.querySelectorAll, body: { innerText: '' } })
     vi.stubGlobal('alert', alert)
     vi.stubGlobal('location', { hostname: 'poe.ninja', pathname: new URL(PROFILE).pathname, href: `${PROFILE}#x`, assign })
     new Function(decodeURIComponent(toBookmarklet(bookmarkletSource).slice('javascript:'.length)))()
-    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
-    expect(alert).not.toHaveBeenCalled()
-    expect(calls).toEqual([
-      '/poe2/api/events/character/Demonad112-2589/forbiddenrites/Yykiuy',
-      '/poe2/api/profile/characters/Demonad112-2589/forbiddenrites/Yykiuy/model/42',
-    ])
+    return { assign, alert }
+  }
+
+  async function openedHandoff(assign: ReturnType<typeof vi.fn>) {
     const opened = new URL(assign.mock.calls[0]![0] as string)
     expect(opened.origin + opened.pathname).toBe('https://upgraded-disco-companion.pages.dev/character/')
     const kind = handoffHashKind(opened.hash)
     expect(kind?.kind).toBe('inline')
-    const r = await decodeInlineHandoff(kind && kind.kind === 'inline' ? kind.data : '')
-    expect(r).toEqual({ ok: true, handoff: expect.objectContaining({ v: 1, code, charModel: model, url: PROFILE }) })
+    return decodeInlineHandoff(kind && kind.kind === 'inline' ? kind.data : '')
+  }
+
+  it("hands over the model the page loaded, and not another character's", async () => {
+    const page = ninjaPage()
+    const { assign, alert } = runBookmarklet(page)
+    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
+    expect(alert).not.toHaveBeenCalled()
+    expect(page.calls).toEqual([MODEL_URL])
+    expect(await openedHandoff(assign)).toEqual({ ok: true, handoff: expect.objectContaining({ v: 1, code, charModel: model, url: PROFILE }) })
+  })
+
+  it("falls back to the page's PoB code box when the model is refused", async () => {
+    const page = ninjaPage({ modelOk: false })
+    const { assign, alert } = runBookmarklet(page)
+    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
+    expect(alert).not.toHaveBeenCalled()
+    const r = await openedHandoff(assign)
+    expect(r).toEqual({ ok: true, handoff: expect.objectContaining({ v: 1, code, url: PROFILE }) })
+    expect(r.ok && 'charModel' in r.handoff).toBe(false)
+  })
+
+  it('says to wait when the page shows only a cut-off code, and sends nothing', async () => {
+    const page = ninjaPage({ modelLoaded: false, field: 'eNrtPdt2nLiyz9NfwfJa-7zE40iA' })
+    const { assign, alert } = runBookmarklet(page)
+    await vi.waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringMatching(/No PoB code on this page yet/)))
+    expect(assign).not.toHaveBeenCalled()
+    expect(page.calls).toEqual([])
   })
 
   it('says to open a character when run anywhere else', () => {
@@ -107,9 +131,9 @@ function runUserscript(gm: ReturnType<typeof gmStore>, loc: Record<string, unkno
 }
 
 describe('userscript', () => {
-  it('poe.ninja: the button stores the hand-off in GM storage and opens #handoff', async () => {
+  it('poe.ninja: the button stores the hand-off (code from the page) in GM storage and opens #handoff', async () => {
     const gm = gmStore()
-    const { fn } = ninjaFetch()
+    const page = ninjaPage({ modelOk: false })
     let onReady: (() => void) | undefined
     let click: (() => void) | undefined
     const button = {
@@ -125,11 +149,14 @@ describe('userscript', () => {
       gm,
       { hostname: 'poe.ninja', pathname: new URL(PROFILE).pathname, href: PROFILE, hash: '' },
       {
-        fetch: fn,
+        fetch: page.fetch,
+        performance: page.performance,
+        PerformanceObserver: undefined,
         alert: vi.fn(),
         setInterval: vi.fn(),
         document: {
           body,
+          querySelectorAll: page.querySelectorAll,
           getElementById: () => null,
           createElement: () => button,
           addEventListener: (_t: string, cb: () => void) => (onReady = cb),
@@ -142,7 +169,9 @@ describe('userscript', () => {
     await vi.waitFor(() => expect(gm.GM_openInTab).toHaveBeenCalled())
     expect(gm.GM_openInTab.mock.calls[0]![0]).toBe('https://upgraded-disco-companion.pages.dev/character/#handoff')
     const stored = gm.values.get('poe2-handoff') as Record<string, unknown>
-    expect(stored).toEqual(expect.objectContaining({ v: 1, code, charModel: model, url: PROFILE }))
+    // The model was refused, so the code comes from the page's box and the entry carries no model.
+    expect(stored).toEqual(expect.objectContaining({ v: 1, code, url: PROFILE }))
+    expect('charModel' in stored).toBe(false)
     expect(typeof stored.at).toBe('number')
   })
 
