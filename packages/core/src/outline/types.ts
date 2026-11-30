@@ -6,7 +6,8 @@
  * undefined, blank or silently zero: a figure the code does not carry says so.
  */
 
-export type OutlineProvenance = 'pob-export' | 'derived' | 'estimate' | 'nominal'
+/** `ninja`: read from poe.ninja's character model for a row the code cannot carry (shown as observed). */
+export type OutlineProvenance = 'pob-export' | 'ninja' | 'pob-calc' | 'derived' | 'estimate' | 'nominal'
 
 export type OutlineValue<T> =
   | { value: T; provenance: OutlineProvenance }
@@ -72,6 +73,8 @@ export interface OutlineSkillGroup {
   main: boolean
   gems: OutlineGem[]
   dps: OutlineField<number>
+  /** Uses/s, crit, multiplier, hit chance, AoE and damage splits, from the poe.ninja model where it names this skill. Empty otherwise. */
+  stats: OutlineField[]
 }
 
 export interface OutlineConfig {
@@ -96,7 +99,7 @@ export interface CharacterOutline {
   mainSkill: {
     name: OutlineField<string>
     stats: OutlineField[]
-    /** Per damage type share of the average hit: the mini-calc's job (Batch 3). */
+    /** Per damage type share of the average hit (and of the damage over time), from the model or PoB calc. */
     damageMix: OutlineField<string>
   }
   /** Every skill group, with its DPS where PoB computed it. */

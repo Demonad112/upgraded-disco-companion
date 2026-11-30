@@ -14,7 +14,7 @@ async function expectNoBlankCategory(page: import('@playwright/test').Page) {
   )
   expect(rows.length).toBeGreaterThan(40)
   for (const r of rows) {
-    expect(['pob-export', 'derived', 'estimate', 'nominal', 'missing'], r.key ?? '').toContain(r.provenance)
+    expect(['pob-export', 'ninja', 'derived', 'estimate', 'nominal', 'missing'], r.key ?? '').toContain(r.provenance)
     expect(r.text.length, r.key ?? '').toBeGreaterThan(0)
   }
 }

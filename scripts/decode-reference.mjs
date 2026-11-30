@@ -73,7 +73,7 @@ async function decode({ name, box, config }) {
   }
   L.push('', '## Gear score (core gear/score.ts)', `profile: ${JSON.stringify(report.profile)}`)
   for (const s of report.slots) {
-    L.push(`- ${s.slotLabel} ${s.name}: ${s.score ?? '—'} ${s.grade ?? '—'} (${s.coverage ?? '—'}${s.missing ? `, missing ${s.missing}` : ''})${s.wasted.length ? ` wasted: ${s.wasted.map((w) => `${w.text} (${w.amount ?? 'whole line'})`).join('; ')}` : ''}`)
+    L.push(`- ${s.slotLabel} ${s.name}: ${s.score ?? '—'} ${s.grade ?? '—'} (${s.coverage ? `${s.coverage.read}/${s.coverage.total}` : '—'}${s.missing ? `, missing ${s.missing}` : ''})${s.wasted.length ? ` wasted: ${s.wasted.map((w) => `${w.text} (${w.amount ?? 'whole line'})`).join('; ')}` : ''}`)
   }
   L.push('', '## Stat swaps', ...(swaps.length ? swaps.map((s) => `- ${s.sentence}`) : ['none']))
   L.push('', '## Tree', list([...o.tree.points, ...o.tree.keystones, ...o.tree.ascendancyNodes]))

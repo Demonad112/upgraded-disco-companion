@@ -4,6 +4,8 @@ Status: rows 1, 2, 4 and 6 built (owner, 2026-11-30: "Approve rows 1, 2, 4, 6");
 
 ## A2: what the capture proved
 
+This Yykiuy capture is also the input for `docs/plans/next-analysis.md` (what the Sheet now reads from it).
+
 Input was the owner's **character sheet** (`Yykiuy-Forbidden_Rites-2026-11-29.md`, "Save character sheet", 1.2.0), not the
 "Copy page report" JSON. The report (resource URLs, JSON shapes, `stats.headings/itemIcons/tooltipHits`) is still missing,
 so everything about `/api/` resources and DOM counts below is **inferred from what the sheet omits**, not read.

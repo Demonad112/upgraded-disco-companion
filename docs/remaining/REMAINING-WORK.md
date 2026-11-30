@@ -25,6 +25,8 @@ Answers of 2026-11-17 (HG1-1, -2, -4, -5, -6) are applied. Answers of 2026-11-15
 | ID | Question | Recommended answer | Source |
 |---|---|---|---|
 | PB-12 | Text-matched mod ids from a code are not always legal for the item: 4 of 9 rares carry an id from a wrong class (e.g. the amulet's `IncreasedCastSpeed1`, a ring's `ColdDamagePercent5`); the weapon's local crit chance reads 3.19 against a 311-380 ladder (gain 496.81); the amulet's `+1 Prefix / -1 Suffix Modifier allowed` implicit is not resolved, so its capacity reads 3/3 not 4/2 | M | PB-5 | Recommended: in `gear/text-mods.ts` prefer ids whose class matches the base, scale stats stored in hundredths, and resolve the two-stat implicit from its display entry. Red tests: `cf-yykiuy.test.ts` states the ids today; `mods.test.ts` uses the one legal item | done in CP-2: wrong-class ids no longer occur on either code (spawn rules since PB-5's follow-up), hundredths were already scaled (`scaleFor`); the two-line implicit is matched as one mod and same-text implicits of two classes (`AmuletImplicit…` / `RingImplicit…`) are told apart by the item's class |
+| PB-13 | Quest-reward gap check (`docs/plans/next-analysis.md` row 4): which rewards the character has not taken, from `vendor/pob2` `QuestRewards.lua` | Yes: generate it with `npm run build:<name> -w @poe2/data` (new generated file) and compare to `questStats` | `docs/plans/next-analysis.md` |
+| PB-14 | Exact mod tiers from poe.ninja mod ids (row 5): use the model's ids instead of text matching | Yes, after confirming the ids match the generated `mod-tiers.json` ids on the Yykiuy capture; fall back to text matching where they don't | `docs/plans/next-analysis.md`, PB-12 |
 
 Superseded NP1 rows and answered GF1-1..3 are in `archive/REGISTER-CLOSED.md`. NP1-3 was never used (gap left as is).
 
@@ -58,7 +60,7 @@ Owner answers (2026-11-22, applied; do not re-ask):
 | PB-3d | Process: batches of about one PR of change, or run the gate in a cheap subagent that reports only pass/fail and failures, to avoid mid-batch context compaction | S | PB-3 rec 4 | Recommended: yes | open |
 | PB-6 | B6: analysis on `PobSnapshot`, PoB-only import UX | M | pob2-alignment | Sonnet, wave 5; import-UX half done in CP-3 | open (core half only) |
 | PB-7 | B7: one-command `pob2:bump`, league-rollover runbook | S | pob2-alignment | Haiku, wave 6; merges first of B7/B8 | open |
-| PB-8 | B8: gap audit → `docs/plans/next-analysis.md` | S | pob2-alignment | Sonnet, wave 6; docs only; GF1-8 is done. Run it with the prompt in `docs/plans/NEXT-USERSCRIPT-AND-ANALYSIS.md` (part B), which also covers the userscript | open |
+| PB-8 | B8: gap audit → `docs/plans/next-analysis.md` | S | pob2-alignment | Sonnet, wave 6; docs only; GF1-8 is done. Run it with the prompt in `docs/plans/NEXT-USERSCRIPT-AND-ANALYSIS.md` (part B), which also covers the userscript. P0–P3 done 2026-11-30 (`docs/plans/next-analysis.md`); rows 4–7 wait | open |
 
 ## Standing rules (no work)
 - Route, lazy and per-chunk budgets live in `scripts/route-weight.mjs` (source of truth; brotli, first load). It exits 1 when one is over and runs in CI (`ci.yml`). Raise one only on purpose, with the reason in the PR. Any change to home JS reports before and after.

@@ -8,6 +8,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { buildCharacterOutline } from '../../src/outline/build.js'
+import { buildNinjaFill } from '../../src/outline/ninja-fill.js'
+import type { CharModel } from '../../src/model/types.js'
 import type { CharacterOutline, OutlineField } from '../../src/outline/types.js'
 import { readPobSnapshotFromCode } from '../../src/pob/export.js'
 import { readPobSnapshot } from '../../src/pob/snapshot.js'
@@ -51,7 +53,7 @@ describe('buildCharacterOutline', () => {
           expect((f as { reason: string }).reason.length).toBeGreaterThan(5)
         } else {
           expect(f.value).not.toBeNull()
-          expect(['pob-export', 'derived', 'estimate', 'nominal']).toContain(f.provenance)
+          expect(['pob-export', 'ninja', 'derived', 'estimate', 'nominal']).toContain(f.provenance)
         }
       }
     }
@@ -219,3 +221,102 @@ describe('custom modifiers (PoB2 ConfigOptions.lua customMods)', () => {
   })
 })
 
+
+// Values from the owner's poe.ninja capture of Yykiuy (Martial Artist L90, Forbidden Rites, 2026-11-30).
+const yykiuy: CharModel = {
+  name: 'Yykiuy',
+  account: 'Demonad112#2589',
+  league: 'Forbidden Rites',
+  updatedUtc: '2026-11-28T12:15:14.561778Z',
+  lastCheckedUtc: '2026-11-30T03:31:34.414737Z',
+  defensiveStats: {
+    ward: 854,
+    itemRarity: 15,
+    deflectEffect: 40,
+    fireResistanceMax: 75,
+    coldResistanceMax: 80,
+    lightningResistanceMax: 76,
+    chaosResistanceMax: 75,
+  },
+  breakdowns: {
+    stats: {
+      '85': { base: 353, inc: 0, more: 1, total: 353, basePercent: false, mods: [] },
+      '87': { base: 0, inc: 14, more: 1, total: 14, basePercent: true, mods: [] },
+    },
+  },
+  // Hollow Resonance from the capture, under the reference code's main skill name so the match is by name.
+  skills: [
+    {
+      dps: [
+        {
+          name: ninja.mainSkill.name.value ?? '',
+          dps: 129453,
+          dotDps: 165,
+          // poe.ninja order: physical, lightning, cold, fire, chaos.
+          damageTypes: [17, 44, 32, 7, 0],
+          dotDamageTypes: [0, 0, 0, 100, 0],
+          rate: 1.94,
+          critChance: 57.19,
+          critMultiplier: 5.05,
+          hitChance: 100,
+          aoeRadius: 1.8,
+        },
+      ],
+    },
+  ],
+}
+
+describe('poe.ninja fill for rows the code cannot carry', () => {
+  const find = (o: CharacterOutline, key: string) => fields(o).find((f) => f.key === key)!
+  const filled = buildCharacterOutline(snap, { box: 'ninja', ninja: buildNinjaFill(yykiuy) })
+
+  it('fills Ward, ES recharge and delay, rarity, deflect effect, max resists and identity from the model', () => {
+    const expectNinja = (key: string, value: unknown, provenance = 'ninja') => {
+      const f = find(filled, key)
+      expect([f.value, f.provenance], key).toEqual([value, provenance])
+    }
+    expectNinja('runicWard', 854)
+    expectNinja('esRecharge', 353)
+    expectNinja('esRechargeDelay', 3.51, 'derived')
+    expectNinja('itemRarity', 15)
+    expectNinja('deflectEffect', 40)
+    expectNinja('fireMaxResist', 75)
+    expectNinja('coldMaxResist', 80)
+    expectNinja('lightningMaxResist', 76)
+    expectNinja('chaosMaxResist', 75)
+    expectNinja('account', 'Demonad112#2589')
+    expectNinja('league', 'Forbidden Rites')
+    expectNinja('name', 'Yykiuy')
+    expect(find(filled, 'lastFetched').value).toBe('As of 2026-11-28, as poe.ninja has it.')
+  })
+
+  it('without a ninja model every row keeps its missing reason', () => {
+    const keys = ninja.missing.map((m) => m.key)
+    for (const k of ['runicWard', 'esRecharge', 'esRechargeDelay', 'itemRarity', 'deflectEffect', 'fireMaxResist', 'coldMaxResist', 'account', 'league', 'lastFetched', 'name']) expect(keys, k).toContain(k)
+    expect(buildNinjaFill(null)).toEqual({})
+    expect(buildNinjaFill({})).toEqual({})
+  })
+
+  it('fills the main skill damage mix and per-group stats from the model, by skill name', () => {
+    expect(find(filled, 'damageMix')).toMatchObject({
+      value: 'Hit: Lightning 44%, Cold 32%, Physical 17%, Fire 7% · DoT: Fire 100%',
+      provenance: 'ninja',
+    })
+    const group = filled.skills.find((g) => g.main) ?? filled.skills[0]!
+    const by = (k: string) => group.stats.find((f) => f.key === `skill${group.index}.${k}`)
+    expect([by('uses')?.value, by('crit')?.value, by('multi')?.value, by('hitChance')?.value, by('aoe')?.value]).toEqual([1.94, 57.19, 5.05, 100, 1.8])
+    expect(group.stats.every((f) => f.provenance === 'ninja')).toBe(true)
+  })
+
+  it('without a model the damage mix stays missing with a reason and groups carry no stats', () => {
+    expect(find(ninja, 'damageMix').provenance).toBe('missing')
+    expect(ninja.skills.every((g) => g.stats.length === 0)).toBe(true)
+  })
+
+  it('code values win: a typed name beats the model’s, and every stat the code carries stays pob-export', () => {
+    const o = buildCharacterOutline(snap, { box: 'ninja', name: 'Typed', ninja: buildNinjaFill(yykiuy) })
+    expect(find(o, 'name')).toMatchObject({ value: 'Typed', provenance: 'pob-export' })
+    for (const f of fields(o)) if (f.stat && f.provenance !== 'missing') expect(f.provenance, f.key).toBe('pob-export')
+    expect(fields(o).filter((f) => f.stat).map((f) => [f.key, f.value])).toEqual(fields(ninja).filter((f) => f.stat).map((f) => [f.key, f.value]))
+  })
+})

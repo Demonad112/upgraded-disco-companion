@@ -1,4 +1,4 @@
-import { PROFILE_URL, expect, test } from './fixtures'
+import { PROFILE_URL, expect, openTab, test } from './fixtures'
 import { currentCode, mainPayload } from './main-payload'
 
 // NI1 phase 2: a character handed over from poe.ninja by the userscript (localStorage + event). The script itself is
@@ -91,4 +91,30 @@ test('the help panel gives the userscript setup and use, and no bookmarklet', as
   const res = await page.request.get(await help.getByRole('link', { name: 'the companion userscript' }).getAttribute('href').then((h) => new URL(h!, page.url()).toString()))
   expect(res.ok()).toBe(true)
   expect(await res.text()).toContain('// ==UserScript==')
+})
+
+test('a hand-off fills the sheet rows the code cannot carry from the poe.ninja model, and the code wins elsewhere', async ({ page }) => {
+  await noProxy(page)
+  const model = {
+    ...charModel,
+    account: 'Demonad112#2589',
+    league: 'Forbidden Rites',
+    defensiveStats: { ...(charModel.defensiveStats as object), ward: 854, itemRarity: 15, deflectEffect: 40, coldResistanceMax: 80 },
+  }
+  await page.addInitScript(
+    ([key, json]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(json), at: Date.now() })),
+    [LS_KEY, JSON.stringify({ v: 1, code: charModel.pathOfBuildingExport, charModel: model, url: PROFILE_URL })] as const,
+  )
+  await page.goto('character/#handoff')
+  await expect(page.getByRole('heading', { name: /Main/ }).first()).toBeVisible({ timeout: 30_000 })
+  await openTab(page, 'sheet')
+  const row = (key: string) => page.locator(`#panel-sheet [data-outline-field="${key}"]`)
+  await expect(row('runicWard')).toHaveAttribute('data-provenance', 'ninja')
+  await expect(row('runicWard')).toContainText('854')
+  await expect(row('itemRarity')).toHaveAttribute('data-provenance', 'ninja')
+  await expect(row('deflectEffect')).toContainText('40')
+  await expect(row('coldMaxResist')).toContainText('80')
+  await expect(row('account')).toContainText('Demonad112#2589')
+  await expect(row('life')).toHaveAttribute('data-provenance', 'pob-export')
+  await expect(page.getByTestId('sheet-needs-code')).toHaveCount(0)
 })
