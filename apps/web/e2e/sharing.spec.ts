@@ -1,5 +1,5 @@
 import { PROFILE_URL, expect, openTab, test } from './fixtures'
-import { currentCode } from './main-payload'
+import { currentCode, mainPayload } from './main-payload'
 
 const importUrl = `character/?import=${encodeURIComponent(PROFILE_URL)}`
 
@@ -17,14 +17,21 @@ test('"Copy link" on a poe.ninja import copies a #pob= link that carries the bui
       configurable: true,
     })
   })
-  await importCharacter(page)
+  // poe.ninja import is blocked, so a ninja character arrives by the userscript hand-off, which carries its PoB code.
+  await page.addInitScript(
+    ([json]) => localStorage.setItem('poe2-ninja-handoff', JSON.stringify({ ...JSON.parse(json), at: Date.now() })),
+    [JSON.stringify({ v: 1, code: currentCode, charModel: mainPayload.charModel, url: PROFILE_URL })] as const,
+  )
+  await page.goto('character/#handoff')
+  await expect(page.getByRole('heading', { name: /Main/ }).first()).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Copy link' }).click()
   await expect(page.getByText('Link copied')).toBeVisible()
   const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied)
   // The `?import=` link refetched poe.ninja, which blocks it: the opened page was an empty import box.
   const hash = new URLSearchParams(new URL(copied).hash.slice(1))
   expect(hash.get('pob')).toBe(currentCode)
-  expect(hash.get('box')).toBe('ninja')
+  // The poe.ninja box is the default, so the link names a box only for the PoB2 one.
+  expect(hash.get('box')).toBeNull()
   expect(hash.get('nf')).toBeTruthy()
 })
 
