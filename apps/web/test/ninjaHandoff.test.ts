@@ -2,9 +2,12 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
+  HANDOFF_EXTRAS_KEY,
   HANDOFF_MAX_AGE_MS,
   HANDOFF_STORAGE_KEY,
   consumeStoredHandoff,
+  keepHandoffExtras,
+  parseExtras,
   handoffError,
   isHandoffHash,
   handoffToImport,
@@ -141,5 +144,61 @@ describe('handoffError', () => {
   it('names the fix for each reason', () => {
     expect(handoffError('stale')).toMatch(/10 minutes/)
     expect(handoffError('invalid')).toMatch(/paste the PoB code/)
+  })
+})
+
+describe('hand-off extras (userscript 1.2.0)', () => {
+  const lookup = { leagues: [1, 2] }
+  const extras = {
+    capturedWith: 'poe2-companion 1.2.0',
+    resources: [
+      { url: 'https://poe.ninja/poe2/api/data/index-state', status: 'ok', bytes: 20, json: lookup },
+      { url: 'https://poe.ninja/api/x/history', status: 'refused' },
+    ],
+    page: { pageText: 'Equipment', sections: [{ title: 'Equipment', text: 'Helmet' }], tooltips: [{ label: 'Hood', text: '+50 to maximum Life' }], stats: { headings: 1 } },
+    dropped: ['item tooltips'],
+  }
+
+  it('carries valid extras through parseHandoff', () => {
+    const r = parseHandoff({ v: 1, code, at: NOW, extras }, NOW)
+    expect(r.ok && r.handoff.extras).toEqual({
+      capturedWith: 'poe2-companion 1.2.0',
+      resources: extras.resources,
+      page: { pageText: 'Equipment', sections: extras.page.sections, tooltips: extras.page.tooltips },
+      dropped: ['item tooltips'],
+    })
+  })
+
+  it('drops bad entries one by one and keeps the rest', () => {
+    const got = parseExtras({
+      resources: [
+        extras.resources[0],
+        { url: 'https://evil.example/api', status: 'ok', json: {} },
+        { url: 'https://poe.ninja/api/y', status: 'weird' },
+        { url: 'https://poe.ninja/api/z', status: 'ok' },
+        'nope',
+      ],
+      page: { pageText: 42, sections: [{ title: 'A', text: 'a' }, { title: 1, text: 'b' }], tooltips: 'x' },
+      dropped: ['a', 3],
+    })
+    expect(got).toEqual({ resources: [extras.resources[0]], page: { pageText: '', sections: [{ title: 'A', text: 'a' }], tooltips: [] }, dropped: ['a'] })
+  })
+
+  it('bad or empty extras never fail the hand-off; they are left out', () => {
+    for (const bad of ['x', [], { resources: 'no' }, { resources: [], page: { pageText: '' } }, null]) {
+      const r = parseHandoff({ v: 1, code, charModel, at: NOW, extras: bad }, NOW)
+      expect(r.ok).toBe(true)
+      expect(r.ok && 'extras' in r.handoff).toBe(false)
+    }
+  })
+
+  it('keeps the last extras for later, and survives a full or blocked store', () => {
+    const map = new Map<string, string>()
+    const handoff = { v: 1 as const, code, at: NOW, url: URL_, extras: parseExtras(extras)! }
+    expect(keepHandoffExtras({ setItem: (k, v) => void map.set(k, v) }, handoff)).toBe(true)
+    expect(JSON.parse(map.get(HANDOFF_EXTRAS_KEY)!)).toEqual({ url: URL_, at: NOW, extras: handoff.extras })
+    expect(keepHandoffExtras({ setItem: () => { throw new Error('QuotaExceededError') } }, handoff)).toBe(false)
+    expect(keepHandoffExtras(null, handoff)).toBe(false)
+    expect(keepHandoffExtras({ setItem: () => {} }, { v: 1, code, at: NOW })).toBe(false)
   })
 })

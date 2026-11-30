@@ -41,6 +41,10 @@ export function NinjaHandoffHelp() {
             <li>Press Open in Companion, bottom right.</li>
             <li>The character opens here in a new tab.</li>
           </ol>
+          <p className="mt-2">
+            Save character sheet, beside it, downloads the whole character as poe.ninja shows it: gear with every mod, skills and supports, defences,
+            passives, stat breakdowns and the page&apos;s text, as a Markdown sheet and a JSON file.
+          </p>
           <p className="mt-2 text-ink-mute">
             No button? Reload the poe.ninja page. &ldquo;No PoB code on this page yet&rdquo;: wait for the page to finish loading and press it again.
           </p>

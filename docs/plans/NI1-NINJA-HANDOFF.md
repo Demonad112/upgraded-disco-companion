@@ -23,10 +23,21 @@ character from poe.ninja to the companion in the user's own browser instead.
   path still failed on the phone, so 1.1.0 stopped calling the API. `@updateURL` lets Tampermonkey update itself.
 - Bookmarklet: removed on 2026-11-30 with its `#handoff=<data>` links (owner: "Disregard the bookmarklet and keep the
   script"); the /character help panel now gives the userscript's setup and use instead.
-- Next: hand over more than the code (structured mods, weapon-set split, history, ...): prompt in
-  `NEXT-USERSCRIPT-AND-ANALYSIS.md` (part A).
+- 1.2.0 (2026-11-30; owner picked "Full text + data", "Both", "Carry only, wire later"): reads three layers, all
+  from what the page loaded or shows: the model (as before), every other poe.ninja `/api/` JSON in Resource Timing
+  (not other characters' models, not event streams), and the rendered page (visible text, one block per heading, each
+  item icon's hover tooltip; capped, never fails the hand-off). Hand-off gains optional `extras: {capturedWith,
+  resources[], page{pageText, sections, tooltips}, dropped?}`, capped at 1.5 MB (largest resource first, then
+  tooltips, sections, page text). "Save character sheet" downloads `<char>-<league>-<date>.md` (defences, skills with
+  gems/supports/DPS and damage split, gear by slot with every mod group, sockets and weapon set, jewels, flasks/charms,
+  passives, stat breakdowns with sources, page text, tooltips, PoB code) and `.json` (everything, uncapped). Menu:
+  Copy character sheet; Copy page report (URLs with account/character replaced, JSON shapes, DOM counts, no values)
+  for tuning the DOM capture, which is heuristic until a real report comes back. The app keeps the last extras in
+  `localStorage['poe2-ninja-extras']`; the analysis doesn't read them yet.
+- Next: wire the extras into the analysis once a real page report shows what poe.ninja loads; the coverage plan is
+  `NEXT-USERSCRIPT-AND-ANALYSIS.md` part B.
 - `apps/web/src/lib/ninjaHandoff.ts`: validation (version, PoB code shape, object `charModel`, 10-minute window, 60 s
-  future slack), one-use storage read. With `charModel` it imports as a poe.ninja character; code only, as a
+  future slack; `extras` checked entry by entry, a bad one dropped), one-use storage read. With `charModel` it imports as a poe.ninja character; code only, as a
   PoB code on poe.ninja's baseline.
 
 Limits: `APP_URL` is hard-coded to `upgraded-disco-companion.pages.dev` (previews and the GitHub Pages `basePath` need a

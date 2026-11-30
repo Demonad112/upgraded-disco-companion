@@ -32,6 +32,28 @@ test('#handoff (userscript) reads the stored hand-off once and removes it', asyn
   expect(calls).toEqual([])
 })
 
+test('a hand-off with extras (userscript 1.2.0) still imports, and its extras are kept for later', async ({ page }) => {
+  const calls = await noProxy(page)
+  const extras = {
+    capturedWith: 'poe2-companion 1.2.0',
+    resources: [{ url: 'https://poe.ninja/poe2/api/data/index-state', status: 'ok', bytes: 20, json: { leagues: [] } }, { url: 'https://poe.ninja/api/x', status: 'not-json' }],
+    page: { pageText: 'Equipment', sections: [{ title: 'Equipment', text: 'Helmet' }], tooltips: [{ label: 'Hood', text: '+50 to maximum Life' }] },
+  }
+  await page.addInitScript(
+    ([key, json]) => {
+      if (sessionStorage.getItem('handoff-seeded')) return
+      sessionStorage.setItem('handoff-seeded', '1')
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(json), at: Date.now() }))
+    },
+    [LS_KEY, JSON.stringify({ v: 1, code: charModel.pathOfBuildingExport, charModel, url: PROFILE_URL, extras })] as const,
+  )
+  await page.goto('character/#handoff')
+  await expect(page.getByRole('heading', { name: /Main/ }).first()).toBeVisible({ timeout: 30_000 })
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('poe2-ninja-extras') ?? 'null'))
+  expect(kept).toEqual(expect.objectContaining({ url: PROFILE_URL, extras }))
+  expect(calls).toEqual([])
+})
+
 test("the userscript's event loads a code-only hand-off into a page that is already open", async ({ page }) => {
   await page.goto('character/')
   await expect(page.getByRole('heading', { name: /Character/ }).first()).toBeVisible()
@@ -63,6 +85,7 @@ test('the help panel gives the userscript setup and use, and no bookmarklet', as
   await help.getByText('Open characters from poe.ninja without pasting').click()
   await expect(help.getByRole('heading', { name: 'Set up once' })).toBeVisible()
   await expect(help.getByRole('heading', { name: 'Use it' })).toBeVisible()
+  await expect(help.getByText(/Save character sheet/)).toBeVisible()
   await expect(help.getByText(/bookmarklet/i)).toHaveCount(0)
   await expect(help.getByRole('link', { name: 'the companion userscript' })).toHaveAttribute('href', /\/tools\/poe2-companion\.user\.js$/)
   const res = await page.request.get(await help.getByRole('link', { name: 'the companion userscript' }).getAttribute('href').then((h) => new URL(h!, page.url()).toString()))

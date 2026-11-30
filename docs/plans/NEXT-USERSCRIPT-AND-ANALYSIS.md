@@ -9,6 +9,10 @@ Same day, the PoB comparison plan (`pob-character-analysis.md`, `scripts/pob-she
 removed (owner: "Disregard and remove the POB character analysis plan and anything similar. And keep this how this is
 currently set"). Don't bring back a PoB2-MCP comparison run.
 
+Part A status, 2026-11-30: userscript 1.2.0 built (`NI1-NINJA-HANDOFF.md` phase 2): generic capture of every
+page-loaded `/api/` JSON, page text and tooltips as hand-off `extras`, Save character sheet, Copy page report (step
+A1). Open: owner's real page report (A2) and wiring the chosen fields into the analysis (A3). Part B not started.
+
 Paste everything inside the fence into a new session on this repo.
 
 ````text
