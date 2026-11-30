@@ -10,6 +10,7 @@ import {
   type Analysis,
   type AnalysisSource,
 } from '@poe2/core'
+import { NinjaHandoffHelp } from '@/components/NinjaHandoffHelp'
 import { ImportBar, fetchableSiteLink, fetchSiteCode, importProfile, sharedProfileUrl, type ImportResult } from '@/components/ImportBar'
 import { Skeleton } from '@/components/Skeleton'
 import type { OutlineInput } from '@/components/character/CharacterSheet'
@@ -420,6 +421,7 @@ export default function Home() {
         </summary>
         <div className={collapsed ? 'dbody border-t border-line' : undefined}>
           <ImportBar onResult={handleResult} busy={busy} setBusy={setImportBusy} />
+          <NinjaHandoffHelp />
         </div>
       </details>
 
