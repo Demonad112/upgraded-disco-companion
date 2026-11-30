@@ -38,7 +38,8 @@ export function NinjaHandoffHelp() {
 
   return (
     <details
-      className="mt-4 border border-line"
+      data-surface="data"
+      className="card mt-4"
       data-testid="ninja-handoff-help"
       onToggle={(e) => {
         if (e.currentTarget.open) load()
