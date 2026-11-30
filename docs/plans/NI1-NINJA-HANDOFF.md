@@ -34,7 +34,7 @@ character from poe.ninja to the companion in the user's own browser instead.
   Copy character sheet; Copy page report (URLs with account/character replaced, JSON shapes, DOM counts, no values)
   for tuning the DOM capture, which is heuristic until a real report comes back. The app keeps the last extras in
   `localStorage['poe2-ninja-extras']`; the analysis doesn't read them yet.
-- A2/A3 (2026-11-30): findings from the owner's character sheet and the wiring plan, stopped for approval: `NI1-A2-A3-WIRING.md`. The page report is still needed to close A2.
+- A2/A3 (2026-11-30): findings from the owner's character sheet and the wiring plan: `NI1-A2-A3-WIRING.md`. Rows 1, 2, 4, 6 built on the owner's approval (bonded mods follow `enableBondedMods`, "as of" line, unspent-points question, stat 85/87 named); rows 3, 5, 7 deferred. The page report is still needed to close A2.
 - Next: wire the extras into the analysis once a real page report shows what poe.ninja loads; the coverage plan is
   `NEXT-USERSCRIPT-AND-ANALYSIS.md` part B.
 - `apps/web/src/lib/ninjaHandoff.ts`: validation (version, PoB code shape, object `charModel`, 10-minute window, 60 s

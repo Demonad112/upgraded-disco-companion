@@ -16,6 +16,7 @@ import { changedFor } from '@/lib/characterNotes'
 import type { TabId } from '@/lib/characterTab'
 import { usePrefs } from '@/hooks/usePrefs'
 import { ChangedSincePanel } from './ChangedSincePanel'
+import { FreshnessLine } from './FreshnessLine'
 import { EasyWins } from './EasyWins'
 import { CharacterTabs, type TabDef } from './CharacterTabs'
 import { CopyLink } from './CopyLink'
@@ -92,6 +93,7 @@ function OverviewPanel({
         {sourceUrl || pobCode ? <CopyLink url={sourceUrl} code={pobCode} box={outlineInput?.box} config={outlineInput?.config} name={a.identity.name} /> : null}
         <ShareCard analysis={a} sourceUrl={sourceUrl} diff={history.diff} />
       </Showcase>
+      <FreshnessLine analysis={a} />
       {returning ? <ChangedSincePanel analysis={a} snapshots={history.snapshots} /> : null}
       <NextSteps
         steps={steps}

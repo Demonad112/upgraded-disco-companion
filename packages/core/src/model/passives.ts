@@ -100,3 +100,26 @@ export function inactiveSetNodes(alloc: PassiveAllocation): number[] {
   const liveSet = new Set(alloc.live)
   return inactive.filter((id) => !liveSet.has(id))
 }
+/**
+ * NI1 A3 row 4. Points poe.ninja counts that the allocation does not show, phrased as a question: `passiveCounts` is NOT
+ * `passiveSelection.length` (types.ts), so a gap may be a counting difference rather than a spare point.
+ * Only a shortfall is raised: more nodes allocated than counted (123 vs 113 on the Yykiuy sheet) is not a spare point and
+ * claims nothing. `allocatedMain` is the main-tree node count (the tree's ascendancy nodes taken out when it resolved
+ * them; without a tree it is the whole selection, which can only hide a gap, never invent one). `allocatedAscendancy` is
+ * null without a tree, which skips the ascendancy comparison. Absent counts: null.
+ */
+export function unspentPointsQuestion(
+  counts: NinjaPassiveCounts,
+  allocatedMain: number,
+  allocatedAscendancy: number | null,
+): { main: number; ascendancy: number; text: string } | null {
+  const main = typeof counts.passives === 'number' ? Math.max(0, counts.passives - allocatedMain) : 0
+  const ascendancy =
+    typeof counts.ascendancy === 'number' && allocatedAscendancy !== null ? Math.max(0, counts.ascendancy - allocatedAscendancy) : 0
+  if (!main && !ascendancy) return null
+  const parts = [
+    main ? `${main} passive point${main === 1 ? '' : 's'}` : null,
+    ascendancy ? `${ascendancy} ascendancy point${ascendancy === 1 ? '' : 's'}` : null,
+  ].filter((p): p is string => p !== null)
+  return { main, ascendancy, text: `poe.ninja counts ${parts.join(' and ')} more than the tree shows allocated. Is that on purpose?` }
+}
