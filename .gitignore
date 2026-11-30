@@ -28,6 +28,7 @@ apps/web/public/trade-map.json
 
 # PoB2 browser engine, unpacked from the release pinned in apps/web/pob-calc.lock.json (prebuild -> fetch-pob-calc).
 apps/web/public/pob-calc/
+apps/web/public/tools/
 
 # Downloaded source data for the build scripts. Regenerate with:
 #   node packages/data/scripts/build-mod-tiers.mjs
