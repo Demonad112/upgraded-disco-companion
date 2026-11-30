@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { BACKOFF_SECONDS, findProfileUrl, importProfile, sharedProfileUrl } from '../src/components/ImportBar'
+import { BACKOFF_SECONDS, fetchableSiteLink, fetchSiteCode, findProfileUrl, importProfile, sharedProfileUrl } from '../src/components/ImportBar'
 
 const URL_OK = 'https://poe.ninja/poe2/profile/Acct-1234/forbiddenrites/character/Name'
 
@@ -65,5 +65,64 @@ describe('siteLinkError', () => {
     expect(siteLinkError('https://pobb.in/AbCdEf123')).toMatch(/^Open the pobb\.in link, copy its PoB code/)
     expect(siteLinkError('https://poe.ninja/poe2/pob/1a2b')).toMatch(/poe\.ninja link/)
     expect(siteLinkError('eNr' + 'A'.repeat(120))).toBeNull()
+  })
+})
+
+describe('build-site links', () => {
+  const CODE = 'eNr' + 'A'.repeat(150)
+  const link = { site: 'pobbin', id: '_f7tT-Q58NvD' } as const
+  const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => ({
+    status,
+    ok: status < 300,
+    headers: { get: (k: string) => headers[k.toLowerCase()] ?? null },
+    json: async () => body,
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('treats fetchable sites as links and leaves poe.ninja and codes alone', () => {
+    expect(fetchableSiteLink('https://pobb.in/_f7tT-Q58NvD')).toEqual(link)
+    expect(fetchableSiteLink('https://poe.ninja/poe2/pob/1a2b')).toBeNull()
+    expect(fetchableSiteLink(CODE)).toBeNull()
+  })
+
+  it('accepts a shared build-site link alongside profile URLs', () => {
+    expect(sharedProfileUrl(`?text=${encodeURIComponent('my build https://pobb.in/_f7tT-Q58NvD !')}`)).toBe('https://pobb.in/_f7tT-Q58NvD')
+    expect(sharedProfileUrl(`?url=${encodeURIComponent('https://pobb.in/_f7tT-Q58NvD')}`)).toBe('https://pobb.in/_f7tT-Q58NvD')
+    expect(sharedProfileUrl(`?url=${encodeURIComponent('https://poe.ninja/poe2/pob/1a2b')}`)).toBeNull()
+  })
+
+  it('calls the proxy with site and id and returns the code', async () => {
+    const fetchMock = vi.fn(async (_url: string) => reply(200, { code: CODE }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await fetchSiteCode(link)).toEqual({ ok: true, code: CODE })
+    expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/api\/pob-link\?site=pobbin&id=_f7tT-Q58NvD$/)
+  })
+
+  it('retries a busy answer with the shared backoff, then gives up', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async () => reply(503, { error: 'busy' }, { 'retry-after': '1' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const p = fetchSiteCode(link)
+    await vi.advanceTimersByTimeAsync(10_000)
+    const out = await p
+    expect(out).toMatchObject({ ok: false })
+    expect(fetchMock).toHaveBeenCalledTimes(BACKOFF_SECONDS.length + 1)
+  })
+
+  it('passes on the proxy message for a 404 and rejects a non-code answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => reply(404, { error: 'That link has no build.' })))
+    expect(await fetchSiteCode(link)).toEqual({ ok: false, error: 'That link has no build.' })
+    vi.stubGlobal('fetch', vi.fn(async () => reply(200, { code: 'nope' })))
+    expect(await fetchSiteCode(link)).toMatchObject({ ok: false })
+  })
+
+  it('stops when cancelled', async () => {
+    const ctl = new AbortController()
+    ctl.abort()
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('aborted') }))
+    expect(await fetchSiteCode(link, { signal: ctl.signal })).toMatchObject({ ok: false, cancelled: true })
   })
 })

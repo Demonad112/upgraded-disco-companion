@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { NinjaClient, NinjaError, looksLikePobCode, parseProfileUrl, pobSiteLink, type OutlineBox, type OutlineConfigMode } from '@poe2/core'
+import { NinjaClient, NinjaError, looksLikePobCode, parseBuildSiteLink, parseProfileUrl, pobSiteLink, type BuildSiteLink, type OutlineBox, type OutlineConfigMode } from '@poe2/core'
 import { NINJA_IMPORT_BLOCKED, PROXY_BASE } from '@/lib/proxy'
 import { useLocalStore } from '@/lib/localStore'
 import { recentCharacters, type RecentCharacter } from '@/lib/recentCharacters'
@@ -58,6 +58,57 @@ export const BACKOFF_SECONDS = [3, 6, 12] as const
 const NETWORK_RETRY_S = 2
 const MAX_RETRY_AFTER_S = 30
 
+const SITE_LABEL: Record<BuildSiteLink['site'], string> = {
+  pobbin: 'pobb.in',
+  maxroll: 'Maxroll',
+  poeninja: 'poe.ninja',
+  poe2db: 'poe2db.tw',
+  pastebin: 'Pastebin',
+  rentry: 'Rentry',
+}
+
+/** The link in `text` when the proxy can read it. poe.ninja's own pob links are challenged, so they stay a "copy the code" case. */
+export function fetchableSiteLink(text: string): BuildSiteLink | null {
+  const link = parseBuildSiteLink(text)
+  return link && link.site !== 'poeninja' ? link : null
+}
+
+export type CodeResult = { ok: true; code: string } | { ok: false; error: string; cancelled?: boolean }
+
+/** The PoB code behind a build-site link, through the proxy (these hosts send no CORS headers). Busy answers back off like a profile import. Never throws. */
+export async function fetchSiteCode(
+  link: BuildSiteLink,
+  opts: { onBusy?: (info: BusyInfo | null) => void; signal?: AbortSignal } = {},
+): Promise<CodeResult> {
+  const label = SITE_LABEL[link.site]
+  const copy = `Open the ${label} link, copy its PoB code, and paste the code here.`
+  if (isOffline()) return { ok: false, error: `You're offline. ${copy}` }
+  const url = `${PROXY_BASE}/api/pob-link?site=${link.site}&id=${encodeURIComponent(link.id)}`
+  for (let attempt = 0; ; attempt++) {
+    let res: Response
+    try {
+      res = await fetch(url, { signal: opts.signal })
+    } catch {
+      return opts.signal?.aborted ? { ok: false, error: 'Import cancelled.', cancelled: true } : { ok: false, error: `Could not reach ${label}. ${copy}` }
+    }
+    const body = (await res.json().catch(() => ({}))) as { code?: unknown; error?: unknown }
+    if (res.ok) {
+      opts.onBusy?.(null)
+      return typeof body.code === 'string' && looksLikePobCode(body.code) ? { ok: true, code: body.code } : { ok: false, error: `${label} sent no PoB code. ${copy}` }
+    }
+    if (res.status !== 429 && res.status !== 503) {
+      return { ok: false, error: typeof body.error === 'string' && body.error ? body.error : `${label} answered ${res.status}. ${copy}` }
+    }
+    if (attempt >= BACKOFF_SECONDS.length) return { ok: false, error: `${label} is still busy. Try again in a minute. ${copy}` }
+    const header = Number(res.headers.get('retry-after'))
+    const seconds = Math.min(MAX_RETRY_AFTER_S, Math.ceil(header > 0 ? header : BACKOFF_SECONDS[attempt]!))
+    const step = attempt + 1
+    if (!(await waitSeconds(seconds, opts.signal, (left) => opts.onBusy?.({ seconds: left, step, of: BACKOFF_SECONDS.length })))) {
+      return { ok: false, error: 'Import cancelled.', cancelled: true }
+    }
+  }
+}
+
 /** A poe.ninja PoE2 profile URL in free text (a share sheet's `text` is often "Check this out https://…"). */
 export function findProfileUrl(text: string | null | undefined): string | null {
   const m = text?.match(/https?:\/\/(?:www\.)?poe\.ninja\/poe2\/profile\/[^\s"'<>]+/i)
@@ -66,10 +117,15 @@ export function findProfileUrl(text: string | null | undefined): string | null {
   return parseProfileUrl(url) ? url : null
 }
 
-/** The profile URL a PWA share (`?url=` / `?text=`) carries, or null. */
+/** A build-site link (pobb.in, Maxroll…) in free text that the proxy can read. */
+export function findSiteLink(text: string | null | undefined): string | null {
+  return text?.match(/(?:https?:\/\/)?[\w.-]+\/[^\s"'<>)]+/g)?.find((w) => fetchableSiteLink(w)) ?? null
+}
+
+/** The profile URL or build-site link a PWA share (`?url=` / `?text=`) carries, or null. */
 export function sharedProfileUrl(search: string): string | null {
   const q = new URLSearchParams(search)
-  return findProfileUrl(q.get('url')) ?? findProfileUrl(q.get('text'))
+  return findProfileUrl(q.get('url')) ?? findProfileUrl(q.get('text')) ?? findSiteLink(q.get('url')) ?? findSiteLink(q.get('text'))
 }
 
 function waitSeconds(seconds: number, signal: AbortSignal | undefined, tick: (left: number) => void): Promise<boolean> {
@@ -220,6 +276,7 @@ export function ImportBar({
   const recents = useLocalStore(recentCharacters)
   const [busyInfo, setBusyInfo] = useState<BusyInfo | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const [fetching, setFetching] = useState<string | null>(null)
 
   async function importUrl(e: React.FormEvent) {
     e.preventDefault()
@@ -268,12 +325,37 @@ export function ImportBar({
     }
   }
 
-  function importPaste(e: React.FormEvent) {
+  /** Resolves a build-site link to its code, showing the wait; the caller continues as for a pasted code. */
+  async function resolveLink(link: BuildSiteLink): Promise<string | null> {
+    const controller = new AbortController()
+    abortRef.current = controller
+    setFetching(SITE_LABEL[link.site])
+    setBusy(true)
+    const out = await fetchSiteCode(link, { onBusy: setBusyInfo, signal: controller.signal })
+    abortRef.current = null
+    setFetching(null)
+    setBusyInfo(null)
+    setBusy(false)
+    if (out.ok) return out.code
+    if (!out.cancelled) setError(out.error)
+    return null
+  }
+
+  async function importPaste(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     const text = paste.trim()
     if (!text) {
       setError("Paste the PoB code from poe.ninja's character page, or a Path of Building export code.")
+      return
+    }
+    const link = fetchableSiteLink(text)
+    if (link) {
+      const code = await resolveLink(link)
+      if (code) {
+        const named = name.trim()
+        onResult({ ok: true, kind: 'pob', code, box: 'ninja', ...(named ? { name: named } : {}) })
+      }
       return
     }
     const linkError = siteLinkError(text)
@@ -300,10 +382,19 @@ export function ImportBar({
     }
   }
 
-  function importPobBox(e: React.FormEvent) {
+  async function importPobBox(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     const text = pobPaste.trim()
+    const link = fetchableSiteLink(text)
+    if (link) {
+      const code = await resolveLink(link)
+      if (code) {
+        const named = name.trim()
+        onResult({ ok: true, kind: 'pob', code, box: 'pob', config: configMode, ...(named ? { name: named } : {}) })
+      }
+      return
+    }
     const linkError = siteLinkError(text)
     if (linkError) {
       setError(linkError)
@@ -353,7 +444,7 @@ export function ImportBar({
           </form>
         ) : (
           <div className="flex flex-col gap-4">
-            <form onSubmit={importPaste} className="flex flex-col gap-2" aria-label="poe.ninja code">
+            <form onSubmit={(e) => void importPaste(e)} className="flex flex-col gap-2" aria-label="poe.ninja code">
               <label htmlFor="import-paste" className="text-sm text-ink">
                 poe.ninja code: paste the PoB code from poe.ninja&apos;s character page
               </label>
@@ -362,7 +453,7 @@ export function ImportBar({
                 onChange={(e) => setPaste(e.target.value)}
                 id="import-paste"
                 rows={4}
-                placeholder="Path of Building code, or a character model JSON"
+                placeholder="Path of Building code, a pobb.in or Maxroll link, or a character model JSON"
                 aria-label="Character model JSON or Path of Building code"
                 className="font-mono"
               />
@@ -370,7 +461,7 @@ export function ImportBar({
                 Analyse pasted data
               </Button>
             </form>
-            <form onSubmit={importPobBox} className="flex flex-col gap-2" aria-label="PoB2 code">
+            <form onSubmit={(e) => void importPobBox(e)} className="flex flex-col gap-2" aria-label="PoB2 code">
               <label htmlFor="import-paste-pob" className="text-sm text-ink">
                 PoB2 code: paste a code from the Path of Building 2 app
               </label>
@@ -462,10 +553,19 @@ export function ImportBar({
           </div>
         ) : null}
 
+        {fetching && !busyInfo ? (
+          <p role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs leading-relaxed text-ink-dim">
+            <span>Fetching code from {fetching}…</span>
+            <Button size="sm" onClick={() => abortRef.current?.abort()}>
+              Cancel
+            </Button>
+          </p>
+        ) : null}
+
         {busyInfo ? (
           <p role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs leading-relaxed text-ink-dim">
             <span>
-              poe.ninja is busy, retrying in {busyInfo.seconds} s (try {busyInfo.step} of {busyInfo.of})
+              {fetching ?? 'poe.ninja'} is busy, retrying in {busyInfo.seconds} s (try {busyInfo.step} of {busyInfo.of})
             </span>
             <Button size="sm" onClick={() => abortRef.current?.abort()}>
               Cancel

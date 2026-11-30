@@ -50,6 +50,41 @@ export function pobSiteLink(text: string): string | null {
   return BUILD_SITES.find(([, re]) => re.test(t))?.[0] ?? null
 }
 
+/** Build sites a link can be resolved from. `poeninja` is recognised but cannot be fetched (its raw URL is challenged). */
+export type BuildSiteKey = 'pobbin' | 'maxroll' | 'poeninja' | 'poe2db' | 'pastebin' | 'rentry'
+
+export interface BuildSiteLink {
+  site: BuildSiteKey
+  id: string
+}
+
+/** Ids are matched against this before they reach any URL: the proxy builds upstream URLs from a fixed table plus this. */
+export const BUILD_SITE_ID = /^[A-Za-z0-9_-]{1,40}$/
+
+const ID = String.raw`([^/?#\s]+)`
+const TAIL = String.raw`\/?(?:[?#]\S*)?$`
+const HEAD = String.raw`^(?:https?:\/\/)?(?:www\.)?`
+/** Anchored patterns, after the download patterns in PoB2's `BuildSiteTools.lua`, plus the raw-URL forms. */
+const SITE_PATTERNS: readonly (readonly [BuildSiteKey, RegExp])[] = [
+  ['pobbin', new RegExp(`${HEAD}pobb\\.in\\/(?:pob\\/)?${ID}${TAIL}`, 'i')],
+  ['maxroll', new RegExp(`${HEAD}maxroll\\.gg\\/poe2\\/(?:api\\/)?pob\\/${ID}${TAIL}`, 'i')],
+  ['poeninja', new RegExp(`${HEAD}poe\\.ninja\\/(?:poe2\\/)?pob\\/(?:raw\\/)?${ID}${TAIL}`, 'i')],
+  ['poe2db', new RegExp(`${HEAD}poe2db\\.tw\\/pob\\/${ID}(?:\\/raw)?${TAIL}`, 'i')],
+  ['pastebin', new RegExp(`${HEAD}pastebin\\.com\\/(?:raw\\/)?${ID}${TAIL}`, 'i')],
+  ['rentry', new RegExp(`${HEAD}rentry\\.(?:co|org)\\/(?:paste\\/)?${ID}(?:\\/raw)?${TAIL}`, 'i')],
+]
+
+/** The site and id of a pasted build-site link (the whole text must be the link), or null for anything else. */
+export function parseBuildSiteLink(text: string): BuildSiteLink | null {
+  const t = text.trim()
+  if (!t || t.length > 300) return null
+  for (const [site, re] of SITE_PATTERNS) {
+    const id = re.exec(t)?.[1]
+    if (id !== undefined) return BUILD_SITE_ID.test(id) ? { site, id } : null
+  }
+  return null
+}
+
 /**
  * The code as PoB2's ImportTab reads it: trim whitespace and `?` (ImportTab.lua:219), map base64url back
  * (:260), then drop every character outside the alphabet, as `base64.decode` does. Padding is restored.

@@ -10,7 +10,7 @@ import {
   type Analysis,
   type AnalysisSource,
 } from '@poe2/core'
-import { ImportBar, importProfile, sharedProfileUrl, type ImportResult } from '@/components/ImportBar'
+import { ImportBar, fetchableSiteLink, fetchSiteCode, importProfile, sharedProfileUrl, type ImportResult } from '@/components/ImportBar'
 import { Skeleton } from '@/components/Skeleton'
 import type { OutlineInput } from '@/components/character/CharacterSheet'
 import { pobLinkFromHash } from '@/lib/pobLink'
@@ -293,7 +293,14 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setBusy(true)
     void loadResults()
-    void importProfile(target).then((r) => {
+    // A shared build-site link (pobb.in, Maxroll…) resolves to its code; anything else is a poe.ninja profile URL.
+    const siteLink = fetchableSiteLink(target)
+    const run = siteLink
+      ? fetchSiteCode(siteLink).then(
+          (c): ImportResult => (c.ok ? { ok: true, kind: 'pob', code: c.code, box: 'ninja' } : { ok: false, error: c.error, canPaste: true }),
+        )
+      : importProfile(target)
+    void run.then((r) => {
       if (cancelled) return
       setBusy(false)
       void handleResult(r)

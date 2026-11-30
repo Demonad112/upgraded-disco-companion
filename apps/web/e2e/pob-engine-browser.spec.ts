@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mainCode } from './main-payload'
 import { expect, openTab, test } from './fixtures'
+
+/** Same condition as POB_CALC_AVAILABLE in src/lib/pobEngineBrowser.ts: a pinned release (sha256) or a local engine. */
+const lock = JSON.parse(readFileSync(resolve('pob-calc.lock.json'), 'utf8')) as { sha256: string | null }
+const engineShipped = lock.sha256 !== null || process.env.NEXT_PUBLIC_POB_CALC_LOCAL === '1'
 
 /**
  * The browser PoB engine (src/lib/pobEngineBrowser.ts): PoB2 in WebAssembly calculates every skill group of a pasted
@@ -13,6 +19,8 @@ test.use({ pobEngine: true })
 
 test('a pasted code gets every skill group from PoB in the browser', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop only (memory)')
+  // Without engine files the page never starts the engine, so there is no status line to wait for.
+  test.skip(!engineShipped, 'this build ships no browser engine (no release pinned in pob-calc.lock.json)')
   test.setTimeout(150_000)
   await page.goto('character/')
 
@@ -21,11 +29,7 @@ test('a pasted code gets every skill group from PoB in the browser', async ({ pa
   await openTab(page, 'damage')
 
   const status = page.locator('#panel-damage [role="status"]').filter({ hasText: 'Path of Building' })
-  // Missing engine files show as "unavailable": only acceptable when the build pinned no release.
   await expect(status).toBeVisible({ timeout: 30_000 })
-  if (/unavailable \(the engine files could not be loaded/.test((await status.textContent()) ?? '')) {
-    test.skip(true, 'this build ships no browser engine (no release pinned in pob-calc.lock.json)')
-  }
   await expect(status).toContainText(/calculated \d+ more skills? from your code/, { timeout: 120_000 })
   // The reference code is reproduced by PoB 0.23.1 exactly (disco-pob-calc parity): every stat the code carries.
   const text = (await status.textContent()) ?? ''
