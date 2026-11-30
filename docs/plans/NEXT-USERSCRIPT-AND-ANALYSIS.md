@@ -11,7 +11,7 @@ currently set"). Don't bring back a PoB2-MCP comparison run.
 
 Part A status, 2026-11-30: userscript 1.2.0 built (`NI1-NINJA-HANDOFF.md` phase 2): generic capture of every
 page-loaded `/api/` JSON, page text and tooltips as hand-off `extras`, Save character sheet, Copy page report (step
-A1). Open: owner's real page report (A2) and wiring the chosen fields into the analysis (A3). Part B not started.
+A1). Owner tested it on a real character page the same day ("the report as it worked", #285). Open: paste the real page report (A2) and wiring the chosen fields into the analysis (A3). Part B not started.
 
 Paste everything inside the fence into a new session on this repo.
 
