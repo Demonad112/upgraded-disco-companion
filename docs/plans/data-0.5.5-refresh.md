@@ -1,6 +1,6 @@
 # Plan: DATA-1, the 0.5.5 passive tree and Soul Core refresh (next chat)
 
-Status: owner approved on 2026-11-21 ("go ahead in next chat plan"). This is a data change, so it is built only through `packages/data` scripts with a `PROVENANCE.md` entry. Never hand-edit `generated/` (the PreToolUse hook blocks it anyway).
+Status: owner approved on 2026-11-21 ("go ahead in next chat plan"). This is a data change, so it is built only through `packages/data` scripts with a `PROVENANCE.md` entry. Never hand-edit `generated/` (`.claude/settings.json` denies Edit/Write there anyway).
 
 ## 1. Problem
 

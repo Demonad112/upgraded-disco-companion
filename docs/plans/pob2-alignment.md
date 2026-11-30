@@ -87,7 +87,7 @@ Critical files per batch are listed in the prompts appendix. Reuse:
 - `decodePobExport` (`pob/export.ts`), `readPobConfig` (`pob/config.ts`), `readPobSkillGroups` (`pob/skill-groups.ts`) and `readPobMainSkill` (`pob/main-skill.ts`): re-based onto the snapshot, not rewritten;
 - `normalizeItems` and the slot tables (`model/slots.ts`);
 - `writeDataVersion` (`packages/data/scripts/lib/version.mjs`);
-- the existing hook `block-generated-edits.mjs`, extended rather than duplicated.
+- the Edit/Write deny rules in `.claude/settings.json`, extended rather than duplicated.
 
 ## Verification (end to end)
 
