@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         PoE2 Companion: open from poe.ninja
 // @namespace    https://upgraded-disco-companion.pages.dev/
-// @version      1.0.0
+// @version      1.1.0
+// @updateURL    https://upgraded-disco-companion.pages.dev/tools/poe2-companion.user.js
+// @downloadURL  https://upgraded-disco-companion.pages.dev/tools/poe2-companion.user.js
 // @description  Adds "Open in Companion" to poe.ninja PoE2 character pages: hands the character (PoB code + poe.ninja model) to the companion without pasting.
 // @match        https://poe.ninja/poe2/profile/*
 // @match        https://upgraded-disco-companion.pages.dev/*
@@ -20,8 +22,8 @@
 /*
  * NI1 phase 2. Source: tools/userscript/poe2-companion.user.js; the web build copies it to /tools/.
  *
- * On poe.ninja: the button reads the character API same-origin (poe.ninja answers its own pages; the companion can't,
- * no CORS), stores {v:1, code, charModel, url, at} in Tampermonkey's storage and opens <app>/character/#handoff.
+ * On poe.ninja: the button reads what the page already loaded (its model request, else the PoB code it shows; the
+ * companion can't call poe.ninja, no CORS), stores {v:1, code, charModel?, url, at} in Tampermonkey's storage and opens <app>/character/#handoff.
  * On the companion: the script moves that entry into localStorage['poe2-ninja-handoff'] and dispatches the
  * 'poe2-ninja-handoff' event; the page reads it once (apps/web/src/lib/ninjaHandoff.ts). GM storage carries it because
  * the companion sends Cross-Origin-Opener-Policy: same-origin, which cuts window.opener, so postMessage can't.
@@ -37,6 +39,9 @@
   var EVENT = 'poe2-ninja-handoff'
   var BUTTON_ID = 'poe2-companion-open'
   var CHARACTER_PATH = /^\/poe2\/profile\/([^/]+)\/([^/]+)\/character\/([^/?#]+)/
+  var MODEL_URL = /\/model\/\d+(?:[?#]|$)/
+  var POB_CODE = /eN[A-Za-z0-9_-]{200,}={0,2}/g
+  var seenModels = []
 
   if (location.hostname === 'poe.ninja') onNinja()
   else onCompanion()
@@ -73,6 +78,7 @@
   // ---------------------------------------------------------------- poe.ninja side
 
   function onNinja() {
+    watchModels()
     var sync = function () {
       var match = CHARACTER_PATH.test(location.pathname)
       var btn = document.getElementById(BUTTON_ID)
@@ -97,10 +103,10 @@
       btn.disabled = true
       btn.textContent = 'Reading character…'
       readCharacter()
-        .then(function (model) {
-          var code = typeof model.pathOfBuildingExport === 'string' ? model.pathOfBuildingExport.trim() : ''
-          if (!code) throw new Error('poe.ninja sent no PoB code for this character.')
-          GM_setValue(GM_KEY, { v: 1, code: code, charModel: model, url: location.href.split('#')[0], at: Date.now() })
+        .then(function (found) {
+          var entry = { v: 1, code: found.code, url: location.href.split('#')[0], at: Date.now() }
+          if (found.model) entry.charModel = found.model
+          GM_setValue(GM_KEY, entry)
           GM_openInTab(APP_URL + '/character/#handoff', { active: true, insert: true })
           btn.textContent = label
         })
@@ -115,66 +121,98 @@
     return btn
   }
 
-  /** The same two steps the proxy takes: the version from the event stream, then the model at that version. */
+  /**
+   * Reads what the page itself already loaded, so no API path is guessed (poe.ninja moved the model on 2026-11-18 and
+   * the old guess 404'd): first the model request the page made (from Resource Timing, fetched again same-origin, usually
+   * from cache), then the PoB code in the page's "Import code for Path of Building" box. With only the code the companion
+   * imports it on poe.ninja's baseline.
+   */
   function readCharacter() {
     var m = CHARACTER_PATH.exec(location.pathname)
     if (!m) return Promise.reject(new Error('Open a character page first.'))
-    var dec = function (s) {
-      try {
-        return decodeURIComponent(s)
-      } catch (e) {
-        return s
-      }
-    }
-    var e = encodeURIComponent
-    var account = e(dec(m[1]).replace('#', '-'))
-    var league = e(dec(m[2]))
-    var name = e(dec(m[3]))
-    var path = account + '/' + league + '/' + name
-    return readVersion('/poe2/api/events/character/' + path).then(function (version) {
-      return fetch('/poe2/api/profile/characters/' + path + '/model/' + version, { credentials: 'same-origin' }).then(function (res) {
-        if (!res.ok) throw new Error('poe.ninja returned ' + res.status + ' for the character.')
-        return res.json()
-      })
-    }).then(function (model) {
-      if (!model || typeof model !== 'object' || Array.isArray(model)) throw new Error('poe.ninja sent an unexpected character.')
-      return model
+    var name = dec(m[3])
+    var urls = modelUrls().filter(function (u) {
+      return dec(u).indexOf('/' + name + '/model/') !== -1
+    })
+    var url = urls[urls.length - 1]
+    return (url ? fetchModel(url) : Promise.resolve(null)).then(function (model) {
+      var fromModel = model ? pobOf(model) : ''
+      if (fromModel) return { code: fromModel, model: model }
+      var code = codeFromPage()
+      if (code) return { code: code, model: null }
+      throw new Error('No PoB code on this page yet. Wait until the character has loaded, then press the button again.')
     })
   }
 
-  /** The stream never closes on its own: read until the first `data:` frame, then cancel it. */
-  function readVersion(url) {
+  function dec(s) {
+    try {
+      return decodeURIComponent(s)
+    } catch (e) {
+      return s
+    }
+  }
+
+  function pobOf(model) {
+    return model && typeof model.pathOfBuildingExport === 'string' ? model.pathOfBuildingExport.trim() : ''
+  }
+
+  /** Model URLs the page requested: the observer's (it outlives a full timing buffer) plus whatever the buffer holds. */
+  function modelUrls() {
+    var all = seenModels.slice()
+    try {
+      performance.getEntriesByType('resource').forEach(function (en) {
+        if (MODEL_URL.test(en.name)) all.push(en.name)
+      })
+    } catch (e) {}
+    return all
+  }
+
+  function watchModels() {
+    try {
+      performance.setResourceTimingBufferSize(2000)
+    } catch (e) {}
+    try {
+      new PerformanceObserver(function (list) {
+        list.getEntries().forEach(function (en) {
+          if (MODEL_URL.test(en.name)) seenModels.push(en.name)
+        })
+      }).observe({ type: 'resource', buffered: true })
+    } catch (e) {}
+  }
+
+  /** null on any failure: the page's code box is the fallback. */
+  function fetchModel(url) {
     var ctrl = new AbortController()
     var timer = setTimeout(function () {
       ctrl.abort()
-    }, 15000)
+    }, 10000)
     return fetch(url, { credentials: 'same-origin', signal: ctrl.signal })
       .then(function (res) {
-        if (res.status === 404) throw new Error('poe.ninja has no record of this character. Is the profile public?')
-        if (!res.ok || !res.body) throw new Error('poe.ninja returned ' + res.status + ' for the version.')
-        var reader = res.body.getReader()
-        var decoder = new TextDecoder()
-        var buf = ''
-        var pump = function () {
-          return reader.read().then(function (chunk) {
-            if (chunk.done) throw new Error('poe.ninja closed the version stream without a version.')
-            buf += decoder.decode(chunk.value, { stream: true })
-            var lines = buf.split('\n')
-            lines.pop() // the last piece may be a partial line
-            var line = lines.find(function (l) {
-              return l.indexOf('data:') === 0
-            })
-            if (!line) return pump()
-            reader.cancel().catch(function () {})
-            var parsed = JSON.parse(line.slice(5).trim())
-            if (typeof parsed.version !== 'number') throw new Error('poe.ninja returned no version. The profile may be private.')
-            return parsed.version
-          })
-        }
-        return pump()
+        return res.ok ? res.json() : null
+      })
+      .then(function (model) {
+        return model && typeof model === 'object' && !Array.isArray(model) ? model : null
+      })
+      .catch(function () {
+        return null
       })
       .finally(function () {
         clearTimeout(timer)
       })
+  }
+
+  /** The longest PoB code (zlib base64url, starts "eN") in an input or textarea, else in the page text. */
+  function codeFromPage() {
+    var best = ''
+    var take = function (text) {
+      var found = String(text || '').replace(/\s+/g, '').match(POB_CODE)
+      if (found) found.forEach(function (c) {
+        if (c.length > best.length) best = c
+      })
+    }
+    var fields = document.querySelectorAll('input, textarea')
+    for (var i = 0; i < fields.length; i++) take(fields[i].value)
+    if (!best && document.body) take(document.body.innerText)
+    return best
   }
 })()

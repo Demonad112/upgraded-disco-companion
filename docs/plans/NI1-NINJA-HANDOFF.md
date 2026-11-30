@@ -6,25 +6,32 @@ character from poe.ninja to the companion in the user's own browser instead.
 | Phase | Route | State |
 | --- | --- | --- |
 | 1 | Build-site links (pobb.in, Maxroll, poe2db, Pastebin, Rentry) via `/api/pob-link` | Done (#281, owner: "C + A now, B later") |
-| 2 | Tampermonkey userscript + bookmarklet → `#handoff` | Done (#282) |
+| 2 | Tampermonkey userscript → `#handoff` | Done (#282, #284); bookmarklet removed 2026-11-30 |
 | 3 | MV3 browser extension | Docs only, not built |
 | D–H | Other routes | Docs only, not built |
 
 ## Phase 2 (built)
 
-- `tools/userscript/poe2-companion.user.js`: button on poe.ninja PoE2 character pages; reads the event stream for the
-  version, then the model, same-origin; stores `{v:1, code, charModel, url, at}` in GM storage and opens
+- `tools/userscript/poe2-companion.user.js`: button on poe.ninja PoE2 character pages; reads what the page already
+  loaded, so no API path is guessed: the model request the page made (Resource Timing, observed from document-start,
+  fetched again same-origin), else the PoB code in the page's "Import code for Path of Building" box (code-only
+  hand-off, imported on poe.ninja's baseline). Stores `{v:1, code, charModel?, url, at}` in GM storage and opens
   `<app>/character/#handoff`. On the companion it moves the entry to `localStorage['poe2-ninja-handoff']` and fires the
   `poe2-ninja-handoff` event. GM storage, not `postMessage`, because the site's COOP `same-origin` cuts `window.opener`.
-- `tools/userscript/bookmarklet.js`: same read, then `#handoff=<base64url(deflate-raw(JSON))>`; drops `charModel` if
-  the link is over 1 MB; copies the code (or prompts) when `CompressionStream` is missing.
+  History: 1.0.0 guessed the API (event stream, then `/poe2/api/profile/characters/…/model/<v>`); the owner's first real
+  click on 2026-11-30 got 404 because the model moved under `/api/protected/` on 2026-11-18 (NP1-1), and the protected
+  path still failed on the phone, so 1.1.0 stopped calling the API. `@updateURL` lets Tampermonkey update itself.
+- Bookmarklet: removed on 2026-11-30 with its `#handoff=<data>` links (owner: "Disregard the bookmarklet and keep the
+  script"); the /character help panel now gives the userscript's setup and use instead.
+- Next: hand over more than the code (structured mods, weapon-set split, history, ...): prompt in
+  `NEXT-USERSCRIPT-AND-ANALYSIS.md` (part A).
 - `apps/web/src/lib/ninjaHandoff.ts`: validation (version, PoB code shape, object `charModel`, 10-minute window, 60 s
-  future slack), one-use storage read, hash decode. With `charModel` it imports as a poe.ninja character; code only, as a
+  future slack), one-use storage read. With `charModel` it imports as a poe.ninja character; code only, as a
   PoB code on poe.ninja's baseline.
 
 Limits: `APP_URL` is hard-coded to `upgraded-disco-companion.pages.dev` (previews and the GitHub Pages `basePath` need a
-local edit and an `@match`); bookmarklets depend on poe.ninja's CSP not blocking `javascript:` URLs (Firefox enforces
-page CSP on bookmarklets); Android Chrome runs a bookmarklet only from the address bar.
+local edit and an `@match`); Chrome and Edge need Allow user scripts turned on for Tampermonkey; iOS has no
+Tampermonkey route here.
 
 ## Phase 3: MV3 extension (not built)
 
@@ -36,7 +43,7 @@ Chrome/Edge/Firefox extension doing what the userscript does, without Tampermonk
   and event, so `ninjaHandoff.ts` needs no change. Alternative: `externally_connectable` + `chrome.runtime.sendMessage`
   from the page (adds an extension-id dependency to the app).
 - Costs: store listings (Chrome Web Store fee, AMO review), a release pipeline, review delays on every poe.ninja change.
-  Safari would need a separate Xcode wrapper; iOS gets nothing it doesn't already get from the bookmarklet.
+  Safari would need a separate Xcode wrapper.
 - Decide after owner checks of phase 2 show whether Tampermonkey is a real barrier.
 
 ## Other routes (not built)

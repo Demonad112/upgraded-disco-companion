@@ -4,13 +4,12 @@ import type { ImportResult } from '@/components/ImportBar'
 /**
  * A character handed over from a poe.ninja profile page, without pasting and without the proxy (NI1 phase 2).
  *
- * poe.ninja answers its own pages, so a script running there can read the character API same-origin. Then:
- *  - The userscript (`tools/userscript/poe2-companion.user.js`) passes the payload through Tampermonkey's GM storage.
- *    The companion tab opens on `/character/#handoff`, the same userscript reads GM storage there, writes
- *    `localStorage['poe2-ninja-handoff']` and dispatches `poe2-ninja-handoff`. The site sends
- *    `Cross-Origin-Opener-Policy: same-origin`, which cuts the opener link, so cross-tab postMessage can't do it.
- *  - The bookmarklet (`tools/userscript/bookmarklet.js`), for phones and browsers without Tampermonkey, opens
- *    `/character/#handoff=<base64url(deflate-raw(JSON))>`. The fragment never reaches a server.
+ * The userscript (`tools/userscript/poe2-companion.user.js`) reads what the poe.ninja page loaded and passes the payload
+ * through Tampermonkey's GM storage. The companion tab opens on `/character/#handoff`, the same userscript reads GM
+ * storage there, writes `localStorage['poe2-ninja-handoff']` and dispatches `poe2-ninja-handoff`. The site sends
+ * `Cross-Origin-Opener-Policy: same-origin`, which cuts the opener link, so cross-tab postMessage can't do it. (The
+ * bookmarklet and its `#handoff=<data>` links were removed on 2026-11-30, owner: "Disregard the bookmarklet and keep
+ * the script".)
  *
  * The payload is the PoB code plus poe.ninja's full character model. Each entry is used once, and only while fresh.
  */
@@ -20,7 +19,7 @@ export const HANDOFF_EVENT = 'poe2-ninja-handoff'
 export const HANDOFF_HASH = 'handoff'
 /** An older handoff is ignored. Long enough for a slow phone tab to open, short enough that a stale entry never loads. */
 export const HANDOFF_MAX_AGE_MS = 10 * 60 * 1000
-/** Clock skew between the poe.ninja tab and this one is zero on one device; allow a little for a hash typed elsewhere. */
+/** Clock skew between the poe.ninja tab and this one is zero on one device; allow a little. */
 const HANDOFF_FUTURE_SLACK_MS = 60 * 1000
 
 export interface NinjaHandoff {
@@ -68,46 +67,9 @@ export function parseHandoff(raw: unknown, now: number = Date.now()): HandoffRea
   return { ok: true, handoff }
 }
 
-/**
- * What the page's hash asks for. `#handoff` means a handoff is in storage (the userscript writes it), `#handoff=<data>`
- * carries one inline (the bookmarklet), anything else is not a handoff.
- */
-export function handoffHashKind(hash: string): { kind: 'storage' } | { kind: 'inline'; data: string } | null {
-  const raw = hash.replace(/^#/, '')
-  if (raw === HANDOFF_HASH) return { kind: 'storage' }
-  if (!raw.startsWith(`${HANDOFF_HASH}=`)) return null
-  return { kind: 'inline', data: raw.slice(HANDOFF_HASH.length + 1) }
-}
-
-function base64UrlToBytes(s: string): Uint8Array<ArrayBuffer> {
-  const b64 = s.replace(/-/g, '+').replace(/_/g, '/')
-  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))
-  const out = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
-  return out
-}
-
-/** The base64url, deflate-raw JSON the bookmarklet puts after `#handoff=`. Rejects anything that will not decode. */
-export async function decodeInlineHandoff(data: string, now: number = Date.now()): Promise<HandoffRead> {
-  let text: string
-  try {
-    let s = data
-    try {
-      s = decodeURIComponent(s)
-    } catch {
-      // base64url has no '%'; keep it as written.
-    }
-    if (!/^[A-Za-z0-9_-]+={0,2}$/.test(s)) return { ok: false, reason: 'invalid' }
-    const stream = new Blob([base64UrlToBytes(s.replace(/=+$/, ''))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-    text = await new Response(stream).text()
-  } catch {
-    return { ok: false, reason: 'invalid' }
-  }
-  try {
-    return parseHandoff(JSON.parse(text), now)
-  } catch {
-    return { ok: false, reason: 'invalid' }
-  }
+/** `#handoff`: the userscript has left a handoff in storage (or is about to). */
+export function isHandoffHash(hash: string): boolean {
+  return hash.replace(/^#/, '') === HANDOFF_HASH
 }
 
 type StorageLike = Pick<Storage, 'getItem' | 'removeItem'>
@@ -150,7 +112,7 @@ export function handoffToImport(h: NinjaHandoff): ImportResult {
   return { ok: true, kind: 'pob', code: h.code, box: 'ninja', config: 'ninja' }
 }
 
-/** The message shown when a handoff link or entry cannot be used. */
+/** The message shown when a handoff entry cannot be used. */
 export function handoffError(reason: 'invalid' | 'stale'): string {
   return reason === 'stale'
     ? 'That poe.ninja hand-off is more than 10 minutes old. Press the button on the poe.ninja profile again.'
