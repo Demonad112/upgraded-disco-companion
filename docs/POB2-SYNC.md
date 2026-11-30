@@ -16,7 +16,7 @@ The pin is the commit of a **PoB2 release tag**, not the head of `dev`. The owne
 4. Review the diff: `git diff --stat vendor/pob2/PIN.json`, `changelog.txt`, then anything under `src/Modules` and `src/Classes` that touches calcs. Search `src/Data` and `src/TreeData` with Grep where possible (large files).
 5. Open a PR. Once B7 lands, `npm run pob2:bump` runs steps 2-3, rebuilds the generated data, regenerates the oracle files and prints a summary; until then, those later steps are manual.
 
-The git attributes keep the copy exact: `vendor/pob2/** -text linguist-vendored linguist-generated`. The `block-generated-edits` hook denies Edit/Write there.
+The git attributes keep the copy exact: `vendor/pob2/** -text linguist-vendored linguist-generated`.
 
 ## Headless runner and oracle (B2)
 

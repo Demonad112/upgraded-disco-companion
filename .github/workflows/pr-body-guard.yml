@@ -1,7 +1,8 @@
 name: PR body guard
 
-# The job is named `guard` because the `main` ruleset requires a check with that name. It no longer scans PR text;
-# it self-tests the Claude hooks. Rename or delete it only together with the ruleset.
+# The job is named `guard` because the `main` ruleset requires a check with that name. It rejects Claude session URLs
+# in PR text and commit messages (CLAUDE.md privacy rule). Rename or delete it only
+# together with the ruleset.
 
 on:
   pull_request:
@@ -16,5 +17,18 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - name: Self-test the Claude hooks
-        run: node --test .claude/hooks/*.test.mjs
+        with:
+          fetch-depth: 0
+      - name: No Claude session URL in PR text or commits
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          pat='claude\.ai/code/session_'
+          if printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | grep -Eq "$pat"; then
+            echo "::error::Claude session URL in the PR title or body (CLAUDE.md privacy rule)"; exit 1
+          fi
+          if git log --format=%B "$BASE..HEAD" | grep -Eq "$pat"; then
+            echo "::error::Claude session URL in a commit message (CLAUDE.md privacy rule)"; exit 1
+          fi
