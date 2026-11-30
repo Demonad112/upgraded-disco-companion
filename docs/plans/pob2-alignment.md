@@ -17,7 +17,6 @@ The poe.ninja character import is dead (NP1-1: Cloudflare 403). The site has to 
 - **Data scripts are fragile.** `packages/data/scripts/build-mod-tiers-pob.mjs` and `build-pob-skills.mjs` **regex-parse PoB Lua text**, which breaks whenever PoB reformats.
 - **Stale tree.** `passive-tree.json` comes from a non-PoB, pre-0.5.5 source (DATA-1).
 - **Gear depends on poe.ninja.** Gear tiering joins on poe.ninja's structured mod ids, which a PoB code doesn't have.
-- **Manual comparison loop.** The existing `docs/plans/pob-character-analysis.md` checks the site against PoB through a manual PoB2-MCP run by the owner.
 
 ### Key PoB2 facts (verified in `/home/user/PathOfBuilding-PoE2`, fork of upstream, `dev` = `601768b`, version 0.23.1)
 

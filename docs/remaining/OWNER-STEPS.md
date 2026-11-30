@@ -1,7 +1,7 @@
 # Owner steps
 
 These need your accounts, devices or game time, so only you can do them. Tick each box when it's done.
-Do them in the order shown; they are independent. The step numbers stay the same so old reports still match. Time estimates are in brackets. Register IDs are in brackets after each title.
+Do them in the order shown; they are independent. The step numbers stay the same so old reports still match (11 and 15 were removed on 2026-11-30 with the PoB comparison plan). Time estimates are in brackets. Register IDs are in brackets after each title.
 
 ## Done
 
@@ -48,10 +48,6 @@ Do them in the order shown; they are independent. The step numbers stay the same
 
 ## Send to a session
 
-- [ ] **11. One character file for pending tests** (R60) (moved 2026-11-21: now a **minion** build PoB code for the second pass, `docs/plans/pob-character-analysis.md` W4) (5 min; Yykiuy is done: `yykiuy-v51.json`, `yykiuy-v80.json`)
-  - Needed: a poe.ninja export of the level 94 Athrynas (the Yykiuy files are already in `packages/core/test/fixtures/`).
-  - Save it as `packages/core/test/fixtures/athrynas-94-v<version>.json`, or attach it in a chat and ask a session to add it.
-
 - [x] **12. Say OK or no to core tests** (PL1-1) (OK, 2026-11-08)
   - Batches N3 and F2 add tests under `packages/core/test` only, with no source or data change. Recommended: OK.
 
@@ -63,11 +59,7 @@ Do them in the order shown; they are independent. The step numbers stay the same
   - Ask on poe.ninja's Discord or Patreon for an API key or an allowlisted User-Agent for a non-commercial PoE2 companion. Mention it calls the character model and builds search, a few requests per user action, cached 30 min.
   - Paste the answer into a session chat with "NP1-1". Until then, paste-JSON and PoB-code imports keep working.
 
-## PoB comparison run
-
-- [ ] **15. Run one PoB code through the site and through PoB2** (NP1-6b, GF1-3) (15 min)
-  - Follow `docs/plans/pob-character-analysis.md` §4: `node scripts/pob-sheet.mjs code.txt`, then send §5's prompt to your PoB2 MCP with the same code.
-  - Paste both outputs into a session with "tune from the PoB comparison".
+## CI and the PoB engine
 
 - [ ] **16. Make `pob2-oracle` and `pob-engine` required checks** (PB-2a, PE-2) (3 min)
   - Both have enough green runs (15 and 10 by 2026-11-27, none red). A skipped run counts as passing, so a PR that doesn't touch their paths isn't blocked.

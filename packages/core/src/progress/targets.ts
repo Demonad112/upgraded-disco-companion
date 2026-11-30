@@ -2,7 +2,7 @@
  * User-set targets (GF1-8): "Life ≥ 5000", "every elemental resistance at its max", checked against the
  * analysed numbers. Arithmetic only: each figure is read from the analysis as it is (from a PoB code, the
  * code's own number), never simulated. A figure the analysis does not carry makes the target `missing`,
- * never failed. Plan: `docs/plans/pob-character-analysis.md` W2.
+ * never failed. Row GF1-8 (`docs/remaining/archive/REGISTER-CLOSED.md`).
  */
 
 import type { Analysis } from '../analyze.js'

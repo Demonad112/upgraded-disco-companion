@@ -23,6 +23,8 @@ character from poe.ninja to the companion in the user's own browser instead.
   path still failed on the phone, so 1.1.0 stopped calling the API. `@updateURL` lets Tampermonkey update itself.
 - Bookmarklet: removed on 2026-11-30 with its `#handoff=<data>` links (owner: "Disregard the bookmarklet and keep the
   script"); the /character help panel now gives the userscript's setup and use instead.
+- Next: hand over more than the code (structured mods, weapon-set split, history, ...): prompt in
+  `NEXT-USERSCRIPT-AND-ANALYSIS.md` (part A).
 - `apps/web/src/lib/ninjaHandoff.ts`: validation (version, PoB code shape, object `charModel`, 10-minute window, 60 s
   future slack), one-use storage read. With `charModel` it imports as a poe.ninja character; code only, as a
   PoB code on poe.ninja's baseline.
