@@ -23,6 +23,31 @@ export interface OutlineNinjaFill {
   name?: string
   /** Every named skill's computed block (`analyzeDps`): split, uses/s, crit, hit chance, AoE. Matched by name. */
   skills?: SkillDamage[]
+  /**
+   * PB-14: poe.ninja's own mod ids per item, `{ itemSlot: { implicit|explicit|crafted|desecrated: [id] } }`. A code's
+   * items are text, so the Sheet's tiers are matched from it; where the hand-off names the id, the tier is read from
+   * that id instead (`analyzeItemByIds`).
+   */
+  modIds?: Record<string, Record<string, string[]>>
+}
+
+const MOD_BUCKETS = ['implicit', 'explicit', 'crafted', 'desecrated'] as const
+
+/** Each item's mod ids by slot and bucket, as the model gives them. Items with none are left out. */
+export function modIdsOf(model: CharModel): Record<string, Record<string, string[]>> {
+  const out: Record<string, Record<string, string[]>> = {}
+  for (const it of model.items ?? []) {
+    const mods = it?.itemData?.mods
+    if (!mods || typeof mods !== 'object' || typeof it.itemSlot !== 'number') continue
+    const buckets: Record<string, string[]> = {}
+    for (const b of MOD_BUCKETS) {
+      const list = (mods as Record<string, unknown>)[b]
+      const ids = Array.isArray(list) ? list.map((e) => (e as { id?: unknown })?.id).filter((x): x is string => typeof x === 'string') : []
+      if (ids.length) buckets[b] = ids
+    }
+    if (Object.keys(buckets).length) out[String(it.itemSlot)] = buckets
+  }
+  return out
 }
 
 /** The game's base energy shield recharge delay in seconds. */
@@ -60,5 +85,7 @@ export function buildNinjaFill(model: CharModel | null | undefined): OutlineNinj
   const skills = analyzeDps(model).skills
   if (skills.length) out.skills = skills
   set('lastFetched', characterFreshness(model).asOf ?? undefined)
+  const modIds = modIdsOf(model)
+  if (Object.keys(modIds).length) out.modIds = modIds
   return out
 }

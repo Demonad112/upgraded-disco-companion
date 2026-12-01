@@ -83,6 +83,20 @@ export function decodeNinjaFill(raw: string | null): OutlineNinjaFill | null {
     const skills = p.skills.filter((s): s is NonNullable<OutlineNinjaFill['skills']>[number] => !!s && typeof s === 'object' && str((s as { name?: unknown }).name))
     if (skills.length) out.skills = skills
   }
+  if (p.modIds && typeof p.modIds === 'object' && !Array.isArray(p.modIds)) {
+    const modIds: NonNullable<OutlineNinjaFill['modIds']> = {}
+    for (const [slot, buckets] of Object.entries(p.modIds as Record<string, unknown>)) {
+      if (!/^\d+$/.test(slot) || !buckets || typeof buckets !== 'object') continue
+      const kept: Record<string, string[]> = {}
+      for (const [b, ids] of Object.entries(buckets as Record<string, unknown>)) {
+        if (!['implicit', 'explicit', 'crafted', 'desecrated'].includes(b) || !Array.isArray(ids)) continue
+        const good = ids.filter((i): i is string => typeof i === 'string' && i.length > 0 && i.length < 120)
+        if (good.length) kept[b] = good
+      }
+      if (Object.keys(kept).length) modIds[slot] = kept
+    }
+    if (Object.keys(modIds).length) out.modIds = modIds
+  }
   return Object.keys(out).length ? out : null
 }
 

@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import {
   buildCharacterOutline,
   analyzeItem,
+  analyzeItemByIds,
   readPobSnapshotFromCode,
   type Analysis,
   type CharacterOutline,
@@ -193,9 +194,15 @@ export function CharacterSheet({
         : null,
     [tiersState, analysis],
   )
+  // PB-14: where the hand-off names poe.ninja's mod ids, tier those items by id (the rest stays text-matched).
+  const idItems = useMemo<ItemAnalysis[] | null>(() => {
+    const ids = input?.ninja?.modIds
+    if (!ids || tiersState.status !== 'ready') return null
+    return analysis.items.filter((i) => i.active && ids[String(i.slotId)]).map((i) => analyzeItemByIds(i, ids[String(i.slotId)]!, tiersState.tiers, analysis.defense))
+  }, [input, tiersState, analysis])
   const outline = useMemo<CharacterOutline | null>(
-    () => (snap && input ? buildCharacterOutline(snap, { box: input.box, config: input.config, tree, items, ...(input.name ? { name: input.name } : {}), ...(input.ninja ? { ninja: input.ninja } : {}) }) : null),
-    [snap, input, tree, items],
+    () => (snap && input ? buildCharacterOutline(snap, { box: input.box, config: input.config, tree, items, idItems, ...(input.name ? { name: input.name } : {}), ...(input.ninja ? { ninja: input.ninja } : {}) }) : null),
+    [snap, input, tree, items, idItems],
   )
 
   const [query, setQuery] = useState('')

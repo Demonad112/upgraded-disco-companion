@@ -38,6 +38,11 @@ export interface OutlineOptions {
   tree?: PassiveTree | null
   /** Analysed items (`analyzeItem`), for mod tiers. Missing fields say so without them. */
   items?: readonly ItemAnalysis[] | null
+  /**
+   * PB-14: the same items analysed from poe.ninja's own mod ids (`analyzeItemByIds`). A line found here is tiered by
+   * its id; any other falls back to `items` (text-matched).
+   */
+  idItems?: readonly ItemAnalysis[] | null
   /** poe.ninja's values for rows the code cannot carry (`buildNinjaFill`). Used only where the code has none. */
   ninja?: OutlineNinjaFill | null
 }
@@ -245,6 +250,8 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
   // ---- items
   const tiersBySlot = new Map<number, ItemAnalysis>()
   for (const it of opts.items ?? []) tiersBySlot.set(it.slotId, it)
+  const idsBySlot = new Map<number, ItemAnalysis>()
+  for (const it of opts.idItems ?? []) idsBySlot.set(it.slotId, it)
   const lineOf = (
     slot: string,
     slotId: number | null,
@@ -255,7 +262,9 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
   ): OutlineItemLine => {
     const k = `${slot}.${source}${n}`
     const r = ranges.get(text)
-    const analysed = slotId === null ? undefined : tiersBySlot.get(slotId)?.mods.find((m) => sameModText(m.text, text))
+    const textMatched = slotId === null ? undefined : tiersBySlot.get(slotId)?.mods.find((m) => sameModText(m.text, text))
+    const byId = slotId === null ? undefined : idsBySlot.get(slotId)?.mods.find((m) => m.id !== null && m.tier !== null && sameModShape(m.text, text))
+    const analysed = byId ?? textMatched
     let tier: OutlineField<number>
     if (!opts.items) tier = track(missing(`${k}.tier`, 'Tier', 'mod tier data is not loaded'))
     else if (analysed && analysed.tier !== null) tier = track({ key: `${k}.tier`, label: 'Tier', value: analysed.tier, provenance: 'derived' })
@@ -470,6 +479,12 @@ export function questLabel(name: string): string {
  * shown, case and spacing ignored. A poe.ninja hand-off's tiers come from its exact mod ids (PB-14); this lets them
  * land on the code's line even where the two texts differ only in markup.
  */
+/** `sameModText` with the numbers (rolls and `(min-max)` ranges) ignored: a ladder's template against a rolled line. */
+export function sameModShape(a: string, b: string): boolean {
+  const n = (s: string) => s.replace(/\(?-?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\)?/g, '#').replace(/\[(?:[^\]|]+\|)?([^\]]+)\]/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase()
+  return n(a) === n(b)
+}
+
 export function sameModText(a: string, b: string): boolean {
   const n = (s: string) => s.replace(/\[(?:[^\]|]+\|)?([^\]]+)\]/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase()
   return a === b || n(a) === n(b)
