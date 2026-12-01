@@ -103,7 +103,11 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
       : track(missing('ascendancy', 'Ascendancy', 'the code has no ascendancy')),
     level: b.level !== null ? track(read('level', 'Level', b.level)) : track(missing('level', 'Level', 'the code has no level')),
     account: fromNinja('account', 'Account', nf.account, 'a PoB code carries no account') as OutlineField<string>,
-    league: fromNinja('league', 'League', nf.league, 'a PoB code carries no league') as OutlineField<string>,
+    // The code wins: `Import@lastLeague` is the league PoB last imported the character from. It says where the build
+    // came from, not whether the code is out of date (the code is the truth).
+    league: snap.import?.lastLeague
+      ? track(read('league', 'League (last import)', snap.import.lastLeague))
+      : (fromNinja('league', 'League', nf.league, 'a PoB code carries no league') as OutlineField<string>),
     lastFetched: fromNinja('lastFetched', 'Last fetched', nf.lastFetched, 'a pasted code is not fetched from poe.ninja') as OutlineField<string>,
   }
 
@@ -424,6 +428,9 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
     box: opts.box,
     configMode: mode,
     identity,
+    notes: snap.notes
+      ? track(read('notes', 'Build notes', snap.notes))
+      : missing('notes', 'Build notes', 'the code has no build notes'),
     character,
     defensive,
     recovery,

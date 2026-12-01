@@ -90,6 +90,8 @@ export interface CharacterOutline {
   box: OutlineBox
   configMode: OutlineConfigMode
   identity: OutlineIdentity
+  /** The author's `<Notes>`, verbatim. Plain text only: a reader must never render it as HTML. Not listed in `missing` when empty. */
+  notes: OutlineField<string>
   /** Stats → Character. */
   character: OutlineField[]
   /** Stats → Defensive. */

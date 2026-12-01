@@ -314,3 +314,10 @@ NP1-1, NP1-4, NP1-5 are superseded by PoB-code import (`docs/plans/pob2-alignmen
 |---|---|---|
 | CA-5 | `main: required checks` ruleset admin bypass | **Answered: "Keep the admin bypass" (owner, 2026-12-01).** Bypass stays; recommendation was to remove it. Same answer approved turning on "require branches to be up to date" (owner step 19) |
 | PB-14 | Exact mod tiers from poe.ninja mod ids | **Answered: "the rest of the recommendations are good" (owner, 2026-12-01).** Moved to open rows as data work, PB-14 first, then charm/flask tiers |
+
+## PB-15 (moved 2026-12-01)
+
+| ID | Item | Status |
+|---|---|---|
+| PB-15 | Build `next-analysis.md` §4 rows 1, 8, 9, 10, 11 | done 2026-12-01 except the half of row 9 that needs data: charm overkill in recommendations, per-item requirements, corrupted gem levels, league from `Import@lastLeague`, build notes on the Sheet. "N levels behind your level" is PB-16 (Needs-owner data: `levelRequirement` is not exported) |
+| PB-17 | Route budgets after PB-15 (`character` 232,000 B br, lazy 220,000 B br) | done 2026-12-01: owner said "Raise the budget"; `scripts/route-weight.mjs` edited with the cause |

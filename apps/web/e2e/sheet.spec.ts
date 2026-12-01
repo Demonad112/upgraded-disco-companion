@@ -34,7 +34,9 @@ for (const [name, code] of [['ninja-default', mainCode], ['pob2-own', ownCode]] 
     await expect(page.locator('[data-outline-field="ehp"]')).toContainText('20,451.92')
     await expect(page.locator('[data-outline-field="runicWard"]')).toContainText(/^missing:/)
     await expect(page.getByTestId('sheet-missing')).toContainText('Runic Ward')
-    await expect(page.getByTestId('sheet-missing')).toContainText('League')
+    // PB-15 row 10: a code that carries `Import@lastLeague` shows it; one without still lists League as missing.
+    if (name === 'pob2-own') await expect(page.locator('[data-outline-field="league"]')).toContainText('Forbidden Rites')
+    else await expect(page.getByTestId('sheet-missing')).toContainText('League')
   })
 
   // V1 criterion 1: both reference codes, in each box and each toggle state.

@@ -26,6 +26,7 @@ import { usePobEngine } from '@/lib/usePobEngine'
 import { EMPTY_PROMPT, IMPORT_PROMPT, NINJA_IMPORT_BLOCKED, PROXY_BASE } from '@/lib/proxy'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { analysisNeedsDisplay, useModTiers } from '@/lib/useModTiers'
+import { useBaseCatalog } from '@/lib/useBaseCatalog'
 import { useSupportCatalog } from '@/lib/useSupportCatalog'
 import { usePassiveTree } from '@/lib/usePassiveTree'
 import { useCharacterTab } from '@/lib/characterTab'
@@ -125,17 +126,20 @@ export default function Home() {
   const tree = treeState.status === 'ready' ? treeState.tree : null
   // The skills catalogue lets the full pass flag dead stats (CF1-2). It loads with Damage, so the finding joins then.
   const catalog = catalogState.status === 'ready' ? catalogState.catalog : null
+  // Item bases for the requirement check on a pasted code (PB-15).
+  const bases = useBaseCatalog(treeWanted && tiersIn && source === 'pob-export')
   const analysisOptions = useMemo(
     () => ({
       ...(baseTiers ? { tiers: baseTiers } : {}),
       ...(tree ? { tree } : {}),
       ...(catalog ? { catalog } : {}),
+      ...(bases ? { bases } : {}),
       ladder,
       source,
       engine,
       dataVersion: SHIPPED_DATA_VERSION,
     }),
-    [baseTiers, tree, catalog, ladder, source, engine],
+    [baseTiers, tree, catalog, bases, ladder, source, engine],
   )
   // The card pass's options: one object per source, so inputs arriving before the fixes pass do not re-run it.
   const cardOptions = useMemo(() => ({ source, engine, dataVersion: SHIPPED_DATA_VERSION }), [source, engine])

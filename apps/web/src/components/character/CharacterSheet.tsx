@@ -280,6 +280,19 @@ export function CharacterSheet({
         <Fields fields={Object.values(o.identity)} />
       </Group>
 
+      {o.notes.provenance !== 'missing' ? (
+        <Group id="sheet-notes" title="Build notes" note="Written by the build's author, shown as plain text.">
+          {/* A text node, never HTML: the notes are someone else's text (PB-15 row 11). */}
+          <pre
+            data-outline-field="notes"
+            data-provenance={o.notes.provenance}
+            className="max-h-72 overflow-auto whitespace-pre-wrap break-words py-1.5 font-sans text-sm text-ink"
+          >
+            {o.notes.value}
+          </pre>
+        </Group>
+      ) : null}
+
       <Group id="sheet-config" title="What the numbers assume" note={o.config.statement}>
         {o.config.settings.length ? <Fields fields={o.config.settings} /> : null}
       </Group>
