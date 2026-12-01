@@ -61,7 +61,7 @@ Owner answers (2026-11-22, applied; do not re-ask):
 | PB-3b | `scripts/core-weight.mjs`: esbuild-bundle what the character page imports from core, brotli it, compare to a baseline in seconds instead of a full Next build | S | PB-3 rec 2 | Recommended: build it only if budget overruns recur | parked |
 | PB-3d | Process: batches of about one PR of change, or run the gate in a cheap subagent that reports only pass/fail and failures, to avoid mid-batch context compaction | S | PB-3 rec 4 | Recommended: yes | open |
 | PB-6 | B6: analysis on `PobSnapshot`, PoB-only import UX | M | pob2-alignment | Sonnet, wave 5; import-UX half done in CP-3 | open (core half only) |
-| PB-7 | B7: one-command `pob2:bump`, league-rollover runbook | S | pob2-alignment | Haiku, wave 6; merges first of B7/B8 | open |
+| PB-7 | B7: one-command `pob2:bump`, league-rollover runbook | S | pob2-alignment | Haiku, wave 6; merges first of B7/B8 | done |
 | PB-14 | Exact mod tiers from poe.ninja mod ids (`next-analysis.md` §4 row 5); then charm/flask tiers in `packages/data` (row 15, NI1 A3 row 5) | M | Owner queue, answered 2026-12-01 | Owner: "the rest of the recommendations are good" (approves data work, PB-14 first). Use the model's ids, fall back to text matching where an id is missing; 57/59 Yykiuy ids already in `mod-tiers.json`. Generated data only via `npm run build:<name> -w @poe2/data` | tiers by id done (hand-off `modIds` → `analyzeItemByIds`, text fallback; 2026-12-01); charm/flask tiers done (`utility-mods.json`, `UtilityTiers`; 2026-12-01) |
 
 ## Standing rules (no work)
