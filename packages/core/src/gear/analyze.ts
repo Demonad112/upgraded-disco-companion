@@ -327,6 +327,24 @@ function removedResistances(mod: ItemModAnalysis): GearSwap['removes'] {
 // ---------------------------------------------------------------------------
 
 /** Analyse one equipped item against the affix ladders for its base. */
+/**
+ * PB-14: `analyzeItem` on an item whose mod ids are poe.ninja's own (a hand-off), not the ones text-matching proved.
+ * The item's text lines stay; only its structured mods are replaced by `ids` (`{ bucket: [id] }`). Stats of an id the
+ * item already carries are kept, so roll quality still reads.
+ */
+export function analyzeItemByIds(
+  item: EquippedItem,
+  ids: Record<string, readonly string[]>,
+  tiers: ModTiers,
+  defense: DefenseSummary | null = null,
+): ItemAnalysis {
+  const known = new Map(structuredMods(item).map((m) => [m.id, m.stats]))
+  const mods: Record<string, { id: string; stats: Record<string, number> }[]> = {}
+  for (const [bucket, list] of Object.entries(ids)) mods[bucket] = list.map((id) => ({ id, stats: known.get(id) ?? {} }))
+  const itemData = { ...(item.raw.itemData ?? {}), mods }
+  return analyzeItem({ ...item, raw: { ...item.raw, itemData } }, tiers, defense)
+}
+
 export function analyzeItem(
   item: EquippedItem,
   tiers: ModTiers,
