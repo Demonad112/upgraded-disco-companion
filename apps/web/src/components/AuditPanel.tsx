@@ -14,12 +14,14 @@ import {
   MAX_GEM_QUALITY,
   auditCharacter,
   type CharModel,
-  type GemLevelRow,
+  type GemLevelAudit,
   type ItemAnalysis,
   type RequirementShortfall,
 } from '@poe2/core'
 import type { ModTiersState } from '@/lib/useModTiers'
 import { Empty, Panel, fmt } from './ui'
+
+const EMPTY_GEM_LEVELS: GemLevelAudit = { rows: [], notChecked: [] }
 
 export function AuditPanel({
   model,
@@ -27,14 +29,14 @@ export function AuditPanel({
   state,
   bare = false,
   requirements = [],
-  gemLevels = [],
+  gemLevels = EMPTY_GEM_LEVELS,
 }: {
   model: CharModel
   pobStats: Record<string, number> | null
   /** Items whose base needs more than the code gives (`Analysis.itemRequirements`). */
   requirements?: RequirementShortfall[]
-  /** Corrupted or over-level gems (`Analysis.gemLevels`). */
-  gemLevels?: GemLevelRow[]
+  /** Corrupted, over-level and behind-level gems (`Analysis.gemLevels`). */
+  gemLevels?: GemLevelAudit
   state: ModTiersState
   bare?: boolean
 }) {
@@ -51,7 +53,8 @@ export function AuditPanel({
     !report.gemQuality.length &&
     !report.attributes.length &&
     !requirements.length &&
-    !gemLevels.length &&
+    !gemLevels.rows.length &&
+    !gemLevels.notChecked.length &&
     !report.spirit
 
   if (nothingFound) {
@@ -186,11 +189,11 @@ export function AuditPanel({
           </section>
         ) : null}
 
-        {gemLevels.length ? (
+        {gemLevels.rows.length || gemLevels.notChecked.length ? (
           <section data-audit="gem-levels">
             <h3 className="mb-1.5 text-[length:var(--fs-11)] font-medium tracking-wide text-ink-dim uppercase">Gem levels</h3>
             <ul className="space-y-1">
-              {gemLevels.map((g) => (
+              {gemLevels.rows.map((g) => (
                 <li key={g.name} className="bg-surface-sunken px-3 py-1.5 text-[length:var(--fs-11)] text-ink">
                   <span className="font-medium">{g.name}</span> runs at level <span className="tabular">{fmt(g.effectiveLevel)}</span>
                   {g.corruptLevel !== 0 ? (
@@ -201,9 +204,20 @@ export function AuditPanel({
                     </span>
                   ) : null}
                   {g.aboveCharacter ? <span className="text-warn"> · above your character level</span> : null}
+                  {g.levelsBehind ? (
+                    <span className="text-warn" data-gem-behind={g.levelsBehind}>
+                      {' '}
+                      · {g.levelsBehind} {g.levelsBehind === 1 ? 'level' : 'levels'} behind your level
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>
+            {gemLevels.notChecked.length ? (
+              <p className="mt-1.5 text-[length:var(--fs-11)] text-ink-dim" data-gem-not-checked>
+                Levels behind not checked (no per-level data): {gemLevels.notChecked.join(', ')}.
+              </p>
+            ) : null}
           </section>
         ) : null}
 

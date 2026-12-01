@@ -434,7 +434,8 @@ maximum resistances stay poe.ninja's values.
 
 Per-level data of the attack skills (first stat set flagged `attack`), for the damage mini-calc (Batch 3): castTime,
 base flags, constant stats (for example the physical-to-lightning conversion) and `levels[gemLevel - 1] =
-[baseMultiplier, attackSpeedMultiplier]`. An attack's hit is the weapon's damage times `baseMultiplier`, so nothing
+[baseMultiplier, attackSpeedMultiplier, cooldown, storedUses, levelRequirement]` (`levelRequirement`: the character
+level that gem level needs, for the gem-level audit). An attack's hit is the weapon's damage times `baseMultiplier`, so nothing
 else is needed. Spells (base damage from a per-level table) are not exported; the calc reports them "not estimated".
 Supports come from `pob-skills.json`. Source: PoB2's loaded `data.skills` through
 `tools/pob2/export/skill-levels.lua`, MIT licensed, Path of Building Community.

@@ -5,6 +5,10 @@
     "pr": "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
   },
   "permissions": {
+    "allow": [
+      "Bash(bash scripts/pob2/install-luajit.sh)",
+      "Bash(scripts/pob2/install-luajit.sh)"
+    ],
     "deny": [
       "Edit(**/vendor/pob2/**)",
       "Write(**/vendor/pob2/**)",

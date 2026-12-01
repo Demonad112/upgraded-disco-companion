@@ -45,3 +45,13 @@ test('Detail checks name the items the attributes cannot carry, and the corrupte
   await expect(page.locator('[data-audit="item-requirements"] li').first()).toContainText(/needs .*you (have|are level)/, { timeout: 30_000 })
   await expect(page.locator('[data-audit="gem-levels"]')).toContainText('corruption -1')
 })
+
+test('Detail checks count the levels a gem is behind your level, and say which gems they cannot check', async ({ page }) => {
+  // The reference character is level 90 and runs Tempest Bell at 19 (a gem levels to 20 by itself).
+  await page.goto(`character/#pob=${ownCode}&box=pob&config=own`)
+  await openTab(page, 'advanced')
+  await page.locator('#detail-checks summary').first().click()
+  const gems = page.locator('[data-audit="gem-levels"]')
+  await expect(gems.locator('li', { hasText: 'Tempest Bell' })).toContainText('1 level behind your level', { timeout: 30_000 })
+  await expect(gems.locator('[data-gem-not-checked]')).toContainText('not checked')
+})
