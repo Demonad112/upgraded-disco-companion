@@ -307,3 +307,10 @@ NP1-1, NP1-4, NP1-5 are superseded by PoB-code import (`docs/plans/pob2-alignmen
 | ID | Item | Status |
 |---|---|---|
 | PB-8 | B8: gap audit → `docs/plans/next-analysis.md` | done 2026-12-01: coverage plan written (checks today, code XML read/unread, userscript extras, merged ranked table); build follow-up is PB-15 |
+
+## CA-5, PB-14 (moved 2026-12-01)
+
+| ID | Item | Status |
+|---|---|---|
+| CA-5 | `main: required checks` ruleset admin bypass | **Answered: "Keep the admin bypass" (owner, 2026-12-01).** Bypass stays; recommendation was to remove it. Same answer approved turning on "require branches to be up to date" (owner step 19) |
+| PB-14 | Exact mod tiers from poe.ninja mod ids | **Answered: "the rest of the recommendations are good" (owner, 2026-12-01).** Moved to open rows as data work, PB-14 first, then charm/flask tiers |
