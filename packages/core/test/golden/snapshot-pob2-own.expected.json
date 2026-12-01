@@ -1,0 +1,144 @@
+{
+  "sameAsAnalyze": true,
+  "figures": [
+    {
+      "key": "Life",
+      "label": "Life",
+      "value": 1494,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "EnergyShield",
+      "label": "Energy shield",
+      "value": 2827,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Mana",
+      "label": "Mana",
+      "value": 790,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Spirit",
+      "label": "Spirit",
+      "value": 147,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Armour",
+      "label": "Armour",
+      "value": 75,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Evasion",
+      "label": "Evasion",
+      "value": 7407,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "FireResist",
+      "label": "Fire resistance",
+      "value": 75,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "ColdResist",
+      "label": "Cold resistance",
+      "value": 80,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "LightningResist",
+      "label": "Lightning resistance",
+      "value": 76,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "ChaosResist",
+      "label": "Chaos resistance",
+      "value": 53,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "TotalEHP",
+      "label": "Effective health pool",
+      "value": 20451.924909954,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Storm Wave",
+      "label": "Storm Wave damage per second",
+      "value": 373611.4549870541,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Hollow Resonance",
+      "label": "Hollow Resonance damage per second",
+      "value": 257307.7170699,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Projectile",
+      "label": "Projectile damage per second",
+      "value": 196318.916726,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Staggering Palm",
+      "label": "Staggering Palm damage per second",
+      "value": 182200.70908634,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Tempest Bell",
+      "label": "Tempest Bell damage per second",
+      "value": 136694.41246367,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Charged Shockwave",
+      "label": "Charged Shockwave damage per second",
+      "value": 91221.596029536,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Whirling Assault",
+      "label": "Whirling Assault damage per second",
+      "value": 89912.960855032,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Falling Thunder",
+      "label": "Falling Thunder damage per second",
+      "value": 27321.954753755,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Frozen Locus",
+      "label": "Frozen Locus damage per second",
+      "value": 1768.140228,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Hollow Focus",
+      "label": "Hollow Focus damage per second",
+      "value": 896.7695425,
+      "provenance": "pob-export"
+    }
+  ],
+  "primarySkill": {
+    "name": "Storm Wave",
+    "totalDps": 373611.4549870541,
+    "provenance": "pob-export"
+  },
+  "sourceGaps": [
+    "Per-skill damage",
+    "Stat attribution — which item or passive grants each point",
+    "Ward",
+    "Raised maximum resistances"
+  ],
+  "score": null,
+  "tier": null
+}
