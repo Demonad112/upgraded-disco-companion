@@ -95,7 +95,7 @@ describe('build-site links', () => {
   })
 
   it('calls the proxy with site and id and returns the code', async () => {
-    const fetchMock = vi.fn(async (_url: string) => reply(200, { code: CODE }))
+    const fetchMock = vi.fn<(url: string) => Promise<ReturnType<typeof reply>>>(async () => reply(200, { code: CODE }))
     vi.stubGlobal('fetch', fetchMock)
     expect(await fetchSiteCode(link)).toEqual({ ok: true, code: CODE })
     expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/api\/pob-link\?site=pobbin&id=_f7tT-Q58NvD$/)

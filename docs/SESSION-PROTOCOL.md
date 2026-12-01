@@ -7,7 +7,10 @@ No required reading. Read a file only when the task needs it; a prompt's `Owner 
    `git branch`, and report them in the PR body. Don't delete or prune any of them.
 2. Start a new session per batch. A batch is about one cause and about 40 files or fewer; regenerate goldens once, at
    the end.
-3. Match the model to the plan's per-batch column (Sonnet unless the plan says Opus). Fast mode off.
+3. Fixing a red PR or CI run: first check `origin/main` and the PR branch for a newer fix (`git log` since the failing
+   commit). Work on that PR's branch, merged with latest main, not on a new branch from the failing commit. One session
+   per failure; if another PR already targets it, stop and report it.
+4. Match the model to the plan's per-batch column (Sonnet unless the plan says Opus). Fast mode off.
 
 ### Open questions
 Answer every question yourself with the recommended answer first (state the reason), then act. Ask only for Needs-owner kinds, and put the recommended answer first there too.
