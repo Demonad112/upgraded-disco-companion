@@ -1,39 +1,56 @@
 # NI1 phase 2: A2 findings and A3 wiring plan
 
-Status: rows 1, 2, 4 and 6 built (owner, 2026-11-30: "Approve rows 1, 2, 4, 6"); rows 3, 5 and 7 stay deferred, not never. Userscript stays 1.2.0 (no 1.2.1: see A2).
+Status: A2 closed 2026-12-01 from the page report (userscript 1.2.0). Rows 1, 2, 4 and 6 built (owner, 2026-11-30: "Approve rows 1, 2, 4, 6"); rows 3, 5 and 7 stay deferred, not never. Userscript stays 1.2.0 (no 1.2.1: see A2).
 
 ## A2: what the capture proved
 
-This Yykiuy capture is also the input for `docs/plans/next-analysis.md` (what the Sheet now reads from it).
+Two inputs, both the owner's, both on a real character page: the **character sheet** (`Yykiuy-Forbidden_Rites-2026-11-29.md`,
+"Save character sheet") and, since 2026-12-01, the **page report** ("Copy page report (structure only, no values)", 1.2.0:
+`reportOf`, `page`, `resources[]`, `json[]`, `dom`). The report was saved as `.txt`, not `.md`. It is also the input for
+`docs/plans/next-analysis.md`. The earlier readings "inferred from what the sheet omits" are replaced below by what the report shows.
 
-Input was the owner's **character sheet** (`Yykiuy-Forbidden_Rites-2026-11-29.md`, "Save character sheet", 1.2.0), not the
-"Copy page report" JSON. The report (resource URLs, JSON shapes, `stats.headings/itemIcons/tooltipHits`) is still missing,
-so everything about `/api/` resources and DOM counts below is **inferred from what the sheet omits**, not read.
+### What the report shows (structure only, placeholders `<account>` / `<character>` kept)
 
-| Evidence in the sheet | Reading |
+| Field | Reading |
 | --- | --- |
-| Model request found and refetched; every charModel table present | Model request path works on a real page (confirmed) |
-| No "Other poe.ninja data the page loaded" section (`resourcesList` prints only a non-empty list) | `extras.resources` was empty: the page made no other same-origin `/api/` JSON besides the model (event streams and other characters' models are excluded by design). Inferred, unconfirmed until the report |
-| No "Item tooltips as poe.ninja shows them" section | `tooltipHits` = 0: hover capture read nothing (inferred) |
-| 14 "Page sections as shown", all short | Heading capture works; the blocks hold only what charModel already carries, plus the items below |
+| `resources[]` | 222 entries by `initiatorType`: script 169, img 31, fetch 8, xmlhttprequest 7, link 6, css 1. Hosts: `assets.poe.ninja` 148, `web.poecdn.com` 29 (item icons), ads/analytics/consent the rest |
+| `resources[]` fetch, same origin | One `/api/` request only: `/api/protected/characters/poe2/profile/characters/<account>/<league>/<character>/model/147`. No history, ladder, builds-search, account-list or `/api/lookup/` request. The `model/147` segment is a single numeric snapshot id, no other `/model/<n>` |
+| `resources[]` fetch, other origin | Four `assets.poe.ninja/d/<hash>.json` (static, hashed names, change per deploy). Not same-origin `/api/`, so the userscript does not capture them |
+| `json[]` | One entry, the model: `status` ok, `bytes` 522309. `shape` = `type` + `charModel` with the 26 keys A3 already reads (`keystones` is `array(0)`, `lastSeenUtc` is `null`) |
+| `dom` | `headingCount` 16, `itemIcons` 115, `tooltipHits` 0, `tooltipLengths` [], `pageTextLength` 4425, `codeBox` true |
+
+The report was taken on a touch device (its own analytics requests carry a mobile user agent), which matters for hover below.
 
 ### Candidate table (A2)
 
+Verdict: **confirmed** (in the report), **absent** (the report shows it is not loaded), **new** (in the report, not on the candidate list).
+
 | Candidate | Verdict | Evidence |
 | --- | --- | --- |
-| Structured item mods (ids), jewels, flasks, charms | **Confirmed** | `Mod ids (poe.ninja)` on 18 items: weapons, helmet, jewels 1-3, flasks, charms. Tiers via ids; runes and soul cores as `runeMods`; "Chakra" rune items listed |
-| Weapon-set split | **Present, empty for this character** | `passiveSelectionSet1/2` = 0 nodes each, live set 1, set-2 weapon listed as inactive |
-| Defensive stats and breakdowns | **Confirmed** | Ward, deflection, max hit per type, EHP, lowest max hit, per-stat sources; unnamed `stat_85` (353 = ES recharge/s on the page) and `stat_87` |
-| Per-skill DPS | **Confirmed** | 15 skills with hit/DoT DPS, uses/s, crit, damage split. Supports all show "level 0": poe.ninja gives no support level |
-| Keystones, passive counts, quest stats, bonded flag | **Counts, quests, flag confirmed; keystone list absent** | `passiveCounts` (113/8/0/1), `questStats` array (Spirit +100, +15% resists, life/mana), `enableBondedMods: false`. The sheet has no keystone list and "ASCENDANCY & KEYSTONES" holds only ascendancy notables |
-| League, updated, last checked | **Confirmed** | `updatedUtc` 2026-11-28, `lastCheckedUtc` 2026-11-30, league "Forbidden Rites", tree `PassiveTree-0.5` |
-| Character history, ladder context, account's other characters, lookup dictionaries | **Absent (inferred)** | No extra resources loaded on this page. Confirm with the page report; do not guess paths |
+| Structured item mods (ids), jewels, flasks, charms | **Confirmed** (sheet; shape in report) | `Mod ids (poe.ninja)` on 18 items in the sheet; report `charModel.items` array(15), `jewels` array(3), `flasks` array(5), each entry an object of 2 keys |
+| Weapon-set split | **Present, empty for this character** | Report `passiveSelectionSet1/2` = `array(0)` each; `useSecondWeaponSet` boolean |
+| Defensive stats and breakdowns | **Confirmed** | Report `defensiveStats` (incl. ward, deflect, max hit per type, EHP), `breakdowns.stats` 38 keys, `breakdowns.sources` array(142) |
+| Per-skill DPS | **Confirmed** | Report `skills` array(15) |
+| Keystones | **Absent** | Report `keystones` = `array(0)`; the page's "ASCENDANCY & KEYSTONES" heading holds ascendancy notables only |
+| Passive counts, quest stats, bonded flag | **Confirmed** | Report `passiveCounts` (4 keys), `questStats` array(13), `enableBondedMods` boolean |
+| League, updated, last checked | **Confirmed** | Report `league`, `updatedUtc`, `lastCheckedUtc` strings; `lastSeenUtc` is `null` (rank and last-seen are not there) |
+| Character history (other snapshots) | **Absent** | `resources[]`: the only model request is `/model/147`; no other `/model/<n>` and no history request |
+| Ladder context (build usage for the skill) | **Absent** | `resources[]`: no builds-search or ladder request |
+| Account's other characters | **Absent** | `resources[]`: no list request; `dom.headings` has an "ACCOUNT" label only |
+| Lookup dictionaries | **New, unread** | Not `/api/lookup/…`: four `assets.poe.ninja/d/<hash>.json` fetches (`resources[]`). Content is not in `json[]`, so whether they are id-to-name dictionaries is unconfirmed |
+| Tooltips | **Absent** | `dom.tooltipHits` 0, `dom.tooltipLengths` [] |
+| `itemIcons` | **Confirmed, over-matches** | `dom.itemIcons` 115 against 23 equipment, flask and jewel entries in the model: the selector also catches other icons |
+| `tooltipHits` | **Confirmed 0** | `dom.tooltipHits` 0 with `itemIcons` > 0 |
+| Page sections | **Confirmed** | `dom.headingCount` 16 (the sheet printed 14 non-empty blocks); `codeBox` true; `pageTextLength` 4425 |
+| Other `/api/` resources (`extras.resources`) | **Confirmed empty** | The sheet's inference held: `resources[]` has one same-origin `/api/` request, the model |
 
-### Selector tuning (step 2): not done
+### Selector tuning (step 2): decided, drop hover capture
 
-No counts, no DOM sample: tuning now would be the 1.0.x mistake again. The tooltip hover is also redundant, since
-`charModel.items[].itemData` already carries every mod, id and rune. Recommend (owner call, it changes what is carried):
-leave 1.2.0 as is, get the page report, and if `itemIcons` > 0 with `tooltipHits` = 0 drop hover capture rather than tune it.
+`itemIcons` is 115 and `tooltipHits` is 0, so per the rule above: drop hover capture, do not tune the selector. Reasons:
+`charModel.items[].itemData` already carries every mod, id and rune (the sheet proves it), `tooltipLengths` is empty, and
+tuning without a DOM sample is the 1.0.x mistake. Caveat: the report came from a touch device, where hover never fires,
+so 0 may be partly device-driven. It does not change the answer, because the hover text would repeat the model, but a
+desktop re-run is the only way to know the hover itself is dead. Owner queue row NI1-7. No userscript change in this PR.
 
 ## A3: what core reads from charModel today
 
@@ -62,9 +79,8 @@ leave 1.2.0 as is, get the page report, and if `itemIcons` > 0 with `tooltipHits
 | 4 ✅ | **Passive counts**: unspent points = `passives` − allocated main-tree nodes (113 vs 123 here) and unspent ascendancy points | Unspent-point finding beyond anoints | S | Counts are not `passiveSelection.length` (types.ts note); show as a question, not a defect |
 | 5 | **Charms and flasks audit** with mod ids (`FlaskExtraCharges5`, `CharmGainLifeOnUse6`) | Tier-aware flask/charm advice | M | Reuse `gear/audit` tiering; needs charm/flask mod tiers in `packages/data` (**Needs-owner: data**) |
 | 6 ✅ | **Name `stat_85`/`stat_87`** (ES recharge/s, recharge-delay reduction) in the breakdown id map | Attribution for recovery stats | S | Page text gives the anchor (353/s); one sample only, so confirm on a second character first |
-| 7 | **Extras**: stop carrying `pageText` and `tooltips` (redundant with charModel, largest payload); keep `resources` for history and ladder if the report shows any | Smaller hand-off, nothing lost | S | Owner call; reverses "carry only" for two fields. **2026-12-01: keep carrying both for now; decide after the A2 page report shows whether anything reads them** (owner: "the rest of the recommendations are good") |
-
-Out of scope until the page report shows the data exists: history, ladder context, account list, lookup dictionaries.
+| 7 | **Extras**: stop carrying `tooltips` (always empty); keep `pageText` and `sections` | Smaller hand-off, nothing lost | S | **Report answers it (2026-12-01).** `tooltips`: drop (`tooltipHits` 0). `pageText`: keep, it is 4425 characters against the 522309-byte model (under 1 %), so dropping saves nothing, and it was the only source that anchored `stat_85` (353 ES recharge/s). `resources`: nothing to carry beyond the model. Needs an Owner queue row (reverses "carry only" for one field): NI1-7 |
+Not buildable: history, ladder context and account list (the report shows the page never loads them; they would need poe.ninja requests the page does not make, and `NINJA_IMPORT_BLOCKED` stays). Lookup dictionaries: four static `assets.poe.ninja/d/<hash>.json` files exist but are unread; reading one needs a fetch of its own and a decision on hash-named paths that change per deploy (not planned).
 
 ### Built (2026-11-30)
 
@@ -81,6 +97,7 @@ Docs: NI1 phase 2 section, `apps/web/CLAUDE.md` character-import paragraph, `doc
 
 ## Owner queue (recommended answer first)
 
-1. Run "Copy page report" on the same page and paste the JSON: needed to close A2.
+1. ~~Run "Copy page report"~~ (done 2026-12-01, A2 closed).
 2. ~~Approve rows 1, 2, 4, 6 now~~ (done); 3 and 5 are data Needs-owner rows; 7 your call.
 3. Userscript parity (blocks the gate): `apps/web/test/handoffTools.test.ts` requires `STAT_NAMES` in `tools/userscript/poe2-companion.user.js` (and its `apps/web/public/tools/` copy) to equal core's `STAT_IDS`. Naming stats 85 and 87 (row 6) makes it fail. Recommended: add `"85": "Energy Shield Recharge Rate"` and `"87": "Recharge Delay Reduction"` to both copies and bump the script version. Not done: you said not to change the userscript.
+4. **NI1-7**: userscript 1.2.1 that drops hover capture and stops carrying `tooltips` (row 7, selector tuning). Recommended: yes, and keep `pageText` and `sections`. Needs your Tampermonkey test before it is pushed; not done in this PR. Optional first: run "Copy page report" once on a desktop browser to rule out a touch-only 0.
