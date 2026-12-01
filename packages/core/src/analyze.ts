@@ -17,6 +17,11 @@ import { gearRecommendations, measureRecommendations, mergeGearRecommendations, 
 import type { RecommendationReport } from './recommend/types.js'
 import { reconcile, type ReconciliationReport } from './reconcile/index.js'
 import type { ModTiers } from './gear/tiers.js'
+import type { BaseCatalog } from './gear/bases.js'
+import { auditGemLevels, type GemLevelRow } from './gear/gem-levels.js'
+import { checkItemRequirements, requirementRecommendation, type RequirementShortfall } from './gear/requirements.js'
+import { compareRecommendations } from './recommend/index.js'
+import { activeSkillSet } from './pob/snapshot.js'
 import { resolveItemMods } from './gear/text-mods.js'
 import { analyzeItem } from './gear/analyze.js'
 import { gearFitReport, type GearFitReport } from './gear/fit.js'
@@ -119,6 +124,10 @@ export interface Analysis {
   pobConfig: PobConfig | null
   /** PoB's `<MinionStat>` table from the attached export; empty when the build has no minion, null with no export. */
   pobMinionStats: Record<string, number> | null
+  /** Items whose base asks for more than the code gives (PB-15 row 8). Empty without `options.bases` or a code. */
+  itemRequirements: RequirementShortfall[]
+  /** Corrupted gem levels, and gems above the character's level (PB-15 row 9). Empty for a poe.ninja character. */
+  gemLevels: GemLevelRow[]
   /** Which data and which import produced this result (GF1 item 9). */
   stamp: AnalysisStamp
   /** Non-fatal problems worth telling the user about. */
@@ -204,6 +213,8 @@ export interface AnalyzeOptions {
   /** PoB skill data. With it the gear pass flags lines that cannot affect the main skill. */
   catalog?: SupportCatalog
   tiers?: ModTiers
+  /** Item bases (`bases.json`): with it a code's items are checked against the attributes and level they need. */
+  bases?: BaseCatalog
   tree?: PassiveTree
   ladder?: LadderSummary | null
   /**
@@ -235,6 +246,21 @@ export interface AnalyzeOptions {
 function allocatedCounts(resolved: ReturnType<typeof resolveAllocation> | null): AllocatedCounts | undefined {
   if (!resolved) return undefined
   return { mainTree: resolved.mainTree.length, ascendancy: resolved.ascendancy.filter((n) => !n.isAscendancyClassNode).length }
+}
+
+/** Requirement shortfalls join the list as gear findings (PB-15 row 8); the summary count is recomputed. */
+function withRequirements(report: RecommendationReport, shortfalls: readonly RequirementShortfall[]): RecommendationReport {
+  if (!shortfalls.length) return report
+  const recommendations = [...report.recommendations, ...shortfalls.map((s) => requirementRecommendation(s, 'pob-export'))].sort(
+    compareRecommendations,
+  )
+  const actionable = recommendations.filter((r) => r.category !== 'question').length
+  return {
+    ...report,
+    recommendations,
+    buildIsSound: false,
+    summary: `${actionable} actionable ${actionable === 1 ? 'improvement' : 'improvements'} found, ranked by score gain per unit of cost.`,
+  }
 }
 
 function recommendationsFor(
@@ -346,6 +372,8 @@ export async function analyzeCharacter(
   let fromCodeLines: CodeBreakdowns | null = null
   let engineNote: EngineNote | null = null
   let fullDpsRows = 0
+  let gemLevels: GemLevelRow[] = []
+  let codeLevel: number | null = null
   if (model.pathOfBuildingExport) {
     try {
       const snapshot = await readPobSnapshotFromCode(model.pathOfBuildingExport)
@@ -356,6 +384,8 @@ export async function analyzeCharacter(
       pobConfig = readPobConfig(snapshot)
       pobSkillGroups = readPobSkillGroups(snapshot)
       pobMinionStats = snapshot.minionStats
+      codeLevel = snapshot.build.level
+      gemLevels = auditGemLevels(activeSkillSet(snapshot)?.groups ?? [], codeLevel)
       fullDpsRows = snapshot.fullDpsSkills.filter((r) => (r.value ?? 0) > 0).length
       unmappedSlots = snapshotItems(snapshot).unmapped
       if (options.engine) {
@@ -382,6 +412,18 @@ export async function analyzeCharacter(
   const passives = normalizePassives(model)
   const items = normalizeItems(model)
   const indexed = indexBreakdowns(model)
+  const have = (k: string): number | undefined => pobStats?.[k]
+  const itemRequirements = fromCode
+    ? checkItemRequirements({
+        items,
+        bases: options.bases ?? null,
+        attributes:
+          have('Str') !== undefined && have('Dex') !== undefined && have('Int') !== undefined
+            ? { str: have('Str')!, dex: have('Dex')!, int: have('Int')! }
+            : null,
+        level: codeLevel,
+      })
+    : []
   const breakdowns: BreakdownIndex = unreproduced
     ? { ...indexed, unreproduced: new Map(unreproduced.map((c) => [c.stat, c.reason ?? ''])) }
     : indexed
@@ -451,7 +493,10 @@ export async function analyzeCharacter(
     keystones,
     treeCheck,
     model,
-    recommendations: recommendationsFor(model, options, keystones, exportMain, skillContext(dps, options.catalog), allocatedCounts(resolvedTree)),
+    recommendations: withRequirements(
+      recommendationsFor(model, options, keystones, exportMain, skillContext(dps, options.catalog), allocatedCounts(resolvedTree)),
+      itemRequirements,
+    ),
     gearFit: options.tiers
       ? gearFitReport({
           items: items.map((i) => analyzeItem(i, options.tiers!, defense)),
@@ -475,6 +520,8 @@ export async function analyzeCharacter(
     pobStats,
     pobConfig,
     pobMinionStats,
+    itemRequirements,
+    gemLevels,
     stamp: {
       dataRevision: options.dataVersion?.dataRevision ?? null,
       extractedAt: options.dataVersion?.extractedAt ?? null,

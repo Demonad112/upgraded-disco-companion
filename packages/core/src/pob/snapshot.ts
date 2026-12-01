@@ -45,6 +45,8 @@ export interface PobGem {
   variantId: string | null
   level: number | null
   quality: number | null
+  /** `Gem@corruptLevel`: levels a corruption added (+1) or removed (-1); null when PoB wrote `nil`. PoB calculates at `level + corruptLevel`. */
+  corruptLevel: number | null
   enabled: boolean
   count: number | null
 }
@@ -132,6 +134,8 @@ export interface PobSnapshot {
   config: { activeConfigSet: number | null; sets: PobConfigSet[] }
   /** `<Calcs>` inputs (the Calcs tab's own settings, e.g. `misc_buffMode`). */
   calcs: { inputs: Record<string, PobInputValue> }
+  /** `<Import>`: where the code was last imported from. Null when the code has none. */
+  import: { lastRealm: string | null; lastLeague: string | null; lastCharacterHash: string | null } | null
   notes: string
 }
 
@@ -234,6 +238,7 @@ function readGem(el: XmlElement): PobGem {
     variantId: strOrNil(el, 'variantId'),
     level: int(el, 'level'),
     quality: int(el, 'quality'),
+    corruptLevel: int(el, 'corruptLevel'),
     enabled: el.attrs.enabled !== 'false',
     count: int(el, 'count'),
   }
@@ -301,6 +306,7 @@ export function readPobSnapshot(xml: string): PobSnapshot {
   const configEl = section(root, 'Config')
   const calcsEl = section(root, 'Calcs')
   const notesEl = section(root, 'Notes')
+  const importEl = section(root, 'Import')
   const buffsEl = childNamed(buildEl, 'Buffs')
 
   // PoB writes the stat rows inside <Build>; older or trimmed documents may carry them elsewhere.
@@ -364,6 +370,9 @@ export function readPobSnapshot(xml: string): PobSnapshot {
     config: { activeConfigSet: int(configEl, 'activeConfigSet'), sets: configSets },
     // A fragment with neither section (a test, or a hand-trimmed export) reads its top-level <Input>s here.
     calcs: { inputs: calcsEl || configEl ? inputsOf(calcsEl) : inputsOf(documentElement(root)) },
+    import: importEl
+      ? { lastRealm: strOrNil(importEl, 'lastRealm'), lastLeague: strOrNil(importEl, 'lastLeague'), lastCharacterHash: strOrNil(importEl, 'lastCharacterHash') }
+      : null,
     notes: notesEl ? notesEl.text.trim() : '',
   }
 }

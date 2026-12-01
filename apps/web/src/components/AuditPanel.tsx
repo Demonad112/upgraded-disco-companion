@@ -14,7 +14,9 @@ import {
   MAX_GEM_QUALITY,
   auditCharacter,
   type CharModel,
+  type GemLevelRow,
   type ItemAnalysis,
+  type RequirementShortfall,
 } from '@poe2/core'
 import type { ModTiersState } from '@/lib/useModTiers'
 import { Empty, Panel, fmt } from './ui'
@@ -24,9 +26,15 @@ export function AuditPanel({
   pobStats,
   state,
   bare = false,
+  requirements = [],
+  gemLevels = [],
 }: {
   model: CharModel
   pobStats: Record<string, number> | null
+  /** Items whose base needs more than the code gives (`Analysis.itemRequirements`). */
+  requirements?: RequirementShortfall[]
+  /** Corrupted or over-level gems (`Analysis.gemLevels`). */
+  gemLevels?: GemLevelRow[]
   state: ModTiersState
   bare?: boolean
 }) {
@@ -42,6 +50,8 @@ export function AuditPanel({
     !report.soulCoreChanges.length &&
     !report.gemQuality.length &&
     !report.attributes.length &&
+    !requirements.length &&
+    !gemLevels.length &&
     !report.spirit
 
   if (nothingFound) {
@@ -154,6 +164,44 @@ export function AuditPanel({
             <ul className="space-y-1.5">
               {report.jewels.map((jewel) => (
                 <JewelCard key={jewel.slotId} jewel={jewel} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {requirements.length ? (
+          <section data-audit="item-requirements">
+            <h3 className="mb-1.5 text-[length:var(--fs-11)] font-medium tracking-wide text-warn uppercase">
+              Items you cannot equip
+            </h3>
+            <ul className="space-y-1">
+              {requirements.map((r) => (
+                <li key={`${r.slotId}-${r.kind}`} className="bg-warn/10 px-3 py-2 text-[length:var(--fs-11)] text-ink">
+                  <span className="font-medium">{r.itemName}</span> needs{' '}
+                  <span className="tabular">{r.kind === 'level' ? `level ${fmt(r.needs)}` : `${fmt(r.needs)} ${r.kind[0]!.toUpperCase()}${r.kind.slice(1)}`}</span>
+                  , {r.kind === 'level' ? 'you are level' : 'you have'} <span className="tabular">{fmt(r.have)}</span>.
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {gemLevels.length ? (
+          <section data-audit="gem-levels">
+            <h3 className="mb-1.5 text-[length:var(--fs-11)] font-medium tracking-wide text-ink-dim uppercase">Gem levels</h3>
+            <ul className="space-y-1">
+              {gemLevels.map((g) => (
+                <li key={g.name} className="bg-surface-sunken px-3 py-1.5 text-[length:var(--fs-11)] text-ink">
+                  <span className="font-medium">{g.name}</span> runs at level <span className="tabular">{fmt(g.effectiveLevel)}</span>
+                  {g.corruptLevel !== 0 ? (
+                    <span className="text-ink-dim">
+                      {' '}
+                      (shown {fmt(g.level)}, corruption {g.corruptLevel > 0 ? '+' : ''}
+                      {g.corruptLevel})
+                    </span>
+                  ) : null}
+                  {g.aboveCharacter ? <span className="text-warn"> · above your character level</span> : null}
+                </li>
               ))}
             </ul>
           </section>

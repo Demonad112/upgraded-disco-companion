@@ -10,7 +10,7 @@
  * free fix always outranks an equal-sized fix that costs an exalt.
  */
 
-import type { CharModel } from '../model/types.js'
+import type { CharModel, NinjaItem } from '../model/types.js'
 import { analyzeDefense, resistanceShortfalls, spareResistances, type DefenseSummary } from '../defense/index.js'
 import { analyzeDps, type AnalyzeDpsOptions, type DpsSummary } from '../dps/index.js'
 import { NO_KEYSTONE_EFFECTS, type KeystoneEffects } from '../keystones/index.js'
@@ -18,6 +18,7 @@ import { indexBreakdowns, projectStat, statSources, type BreakdownIndex } from '
 import { normalizePassives, inactiveSetNodes, unspentPointsQuestion, type PassiveAllocation } from '../model/passives.js'
 import { normalizeItems, type EquippedItem } from '../model/slots.js'
 import { findEmptySockets } from '../gear/audit.js'
+import { findCharmOverkill, type UtilityItemLines } from '../advice/charm-overkill.js'
 import { OFFENCE_RULES } from './offence.js'
 import { compareRecommendations, costScore, measureRecommendations } from './rank.js'
 import {
@@ -639,6 +640,34 @@ function emptyRuneRule(ctx: Context): Recommendation[] {
 }
 
 // ---------------------------------------------------------------------------
+// Rule: a charm or flask line that raises a resistance already at its cap (PB-15 row 1). Free stats are
+// not at stake, but the line is wasted. The gain of a better line is not measured, so no impact.
+// ---------------------------------------------------------------------------
+function charmOverkillRule(ctx: Context): Recommendation[] {
+  const utility: UtilityItemLines[] = (Array.isArray(ctx.model.flasks) ? (ctx.model.flasks as NinjaItem[]) : []).map((it, i) => {
+    const d = it?.itemData ?? {}
+    const name = d.name || d.typeLine || d.baseType || `Charm ${i + 1}`
+    const lines = [d.implicitMods, d.explicitMods, d.craftedMods, d.fracturedMods, d.desecratedMods].flatMap((l) =>
+      Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : [],
+    )
+    return { slot: /flask/i.test(`${d.typeLine ?? ''} ${d.baseType ?? ''}`) ? 'Flask' : 'Charm', name, lines }
+  })
+  return findCharmOverkill(utility, ctx.defense.resistances).map((f, i) =>
+    make({
+      id: `charm-overkill-${i + 1}`,
+      category: 'efficiency',
+      action: `Swap the resistance line on ${f.name}.`,
+      rationale: f.reason.split('. ')[0] + '.',
+      impact: null,
+      cost: { kind: 'currency', amount: 1, currencyTier: 'low', detail: 'A new charm or a re-roll.' },
+      tradeoff: null,
+      evidence: [{ kind: 'item', slotId: 0, slotLabel: f.slot, itemName: f.name, note: f.line }],
+      provenance: ctx.model.pathOfBuildingExport ? 'pob-export' : 'ninja',
+    }),
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Unresolved: things worth knowing that this payload cannot answer.
 // ---------------------------------------------------------------------------
 function collectUnresolved(ctx: Context): Unresolved[] {
@@ -713,6 +742,7 @@ const RULES: readonly ((ctx: Context) => Recommendation[])[] = [
   weaponTierRule,
   idleWeaponSetRule,
   emptyRuneRule,
+  charmOverkillRule,
   ...OFFENCE_RULES,
 ]
 

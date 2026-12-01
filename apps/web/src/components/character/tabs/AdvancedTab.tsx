@@ -19,8 +19,8 @@ export default function AdvancedTab({ analysis: a, tiersState, treeState }: Pane
         <PanelControls targetId="checks-list" />
       </div>
       <div id="checks-list" className="grid-cards">
-        <Accordion id="detail-checks" title="Detail checks" summary="Sockets, gem quality, jewels and spare attributes">
-          <AuditPanel model={a.model} pobStats={a.pobStats} state={tiersState} bare />
+        <Accordion id="detail-checks" title="Detail checks" summary="Sockets, gem levels, requirements, jewels and spare attributes">
+          <AuditPanel model={a.model} pobStats={a.pobStats} state={tiersState} requirements={a.itemRequirements} gemLevels={a.gemLevels} bare />
         </Accordion>
         <Accordion id="character-notes" title="Ailments and inactive weapon set" summary="Immunities, main-skill note, idle gear">
           <CharacterNotes analysis={a} />

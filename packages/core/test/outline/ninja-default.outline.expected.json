@@ -49,6 +49,13 @@
       "reason": "a pasted code is not fetched from poe.ninja"
     }
   },
+  "notes": {
+    "key": "notes",
+    "label": "Build notes",
+    "value": null,
+    "provenance": "missing",
+    "reason": "the code has no build notes"
+  },
   "character": [
     {
       "key": "str",

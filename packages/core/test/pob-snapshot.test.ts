@@ -144,8 +144,8 @@ describe('readPobSnapshot', () => {
       set2: false,
       mainActiveSkill: null,
       gems: [
-        { nameSpec: 'Fireball', skillId: 'Fireball', gemId: 'g1', variantId: 'v1', level: 20, quality: 20, enabled: true, count: 1 },
-        { nameSpec: 'Fire Mastery', skillId: 'SupportFire', gemId: null, variantId: null, level: null, quality: null, enabled: true, count: null },
+        { nameSpec: 'Fireball', skillId: 'Fireball', gemId: 'g1', variantId: 'v1', level: 20, quality: 20, corruptLevel: null, enabled: true, count: 1 },
+        { nameSpec: 'Fire Mastery', skillId: 'SupportFire', gemId: null, variantId: null, level: null, quality: null, corruptLevel: null, enabled: true, count: null },
       ],
     })
     expect(main.groups[1]).toMatchObject({ enabled: false, includeInFullDPS: false, mainActiveSkill: 2, slot: 'Weapon 1 Swap', source: 'Item:3:Doom Grasp' })
