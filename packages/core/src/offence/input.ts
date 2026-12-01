@@ -21,8 +21,8 @@ export interface SkillLevelRow {
   castTime: number
   flags: string[]
   constants: [string, number][]
-  /** Per gem level: [baseMultiplier, attackSpeedMultiplier, cooldown (s, 0: none), storedUses]. */
-  levels: [number, number, number?, number?][]
+  /** Per gem level: [baseMultiplier, attackSpeedMultiplier, cooldown (s, 0: none), storedUses, levelRequirement (character level needed)]. */
+  levels: [number, number, number?, number?, number?][]
   /** The gem's quality stats: [stat, value per 1% quality]. */
   quality?: [string, number][]
   /** A buff's per-level added damage per stack (min, max stats), indexed by gem level - 1. */

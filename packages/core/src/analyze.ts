@@ -18,7 +18,7 @@ import type { RecommendationReport } from './recommend/types.js'
 import { reconcile, type ReconciliationReport } from './reconcile/index.js'
 import type { ModTiers } from './gear/tiers.js'
 import type { BaseCatalog } from './gear/bases.js'
-import { auditGemLevels, type GemLevelRow } from './gear/gem-levels.js'
+import { auditGemLevels, type GemLevelAudit, type GemLevelRequirements } from './gear/gem-levels.js'
 import { checkItemRequirements, requirementRecommendation, type RequirementShortfall } from './gear/requirements.js'
 import { compareRecommendations } from './recommend/index.js'
 import { activeSkillSet } from './pob/snapshot.js'
@@ -127,7 +127,7 @@ export interface Analysis {
   /** Items whose base asks for more than the code gives (PB-15 row 8). Empty without `options.bases` or a code. */
   itemRequirements: RequirementShortfall[]
   /** Corrupted gem levels, and gems above the character's level (PB-15 row 9). Empty for a poe.ninja character. */
-  gemLevels: GemLevelRow[]
+  gemLevels: GemLevelAudit
   /** Which data and which import produced this result (GF1 item 9). */
   stamp: AnalysisStamp
   /** Non-fatal problems worth telling the user about. */
@@ -215,6 +215,8 @@ export interface AnalyzeOptions {
   tiers?: ModTiers
   /** Item bases (`bases.json`): with it a code's items are checked against the attributes and level they need. */
   bases?: BaseCatalog
+  /** Per gem, the character level each gem level needs (`skill-levels.json`): with it a code's gems are checked for "N levels behind". */
+  gemLevelRequirements?: GemLevelRequirements
   tree?: PassiveTree
   ladder?: LadderSummary | null
   /**
@@ -372,7 +374,7 @@ export async function analyzeCharacter(
   let fromCodeLines: CodeBreakdowns | null = null
   let engineNote: EngineNote | null = null
   let fullDpsRows = 0
-  let gemLevels: GemLevelRow[] = []
+  let gemLevels: GemLevelAudit = { rows: [], notChecked: [] }
   let codeLevel: number | null = null
   if (model.pathOfBuildingExport) {
     try {
@@ -385,7 +387,7 @@ export async function analyzeCharacter(
       pobSkillGroups = readPobSkillGroups(snapshot)
       pobMinionStats = snapshot.minionStats
       codeLevel = snapshot.build.level
-      gemLevels = auditGemLevels(activeSkillSet(snapshot)?.groups ?? [], codeLevel)
+      gemLevels = auditGemLevels(activeSkillSet(snapshot)?.groups ?? [], codeLevel, options.gemLevelRequirements)
       fullDpsRows = snapshot.fullDpsSkills.filter((r) => (r.value ?? 0) > 0).length
       unmappedSlots = snapshotItems(snapshot).unmapped
       if (options.engine) {

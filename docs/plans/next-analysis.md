@@ -1,7 +1,7 @@
 # Next analysis: coverage plan (PB-8)
 
 Status (2026-12-01): plan complete (`NEXT-USERSCRIPT-AND-ANALYSIS.md` part B, steps 1–4). §4 rows 1, 8, 10, 11 are built and
-row 9 is partly built (PB-15); the rest is not built. §3a keeps the 2026-11-30 poe.ninja gap audit (P0–P3 built). The build order is §4.
+row 9 is built (PB-15 code half, PB-16 "levels behind"); the rest is not built. §3a keeps the 2026-11-30 poe.ninja gap audit (P0–P3 built). The build order is §4.
 
 Sources walked: `packages/core/src/analyze.ts`, `pob/` (snapshot, analyze gaps, engine, to-model, full-dps, config),
 `recommend/`, `gear/audit.ts`, `advice/`, `progress/targets.ts`, and the web tabs in
@@ -190,7 +190,7 @@ Order = value to the recommendations list (a new finding the user can act on bea
 | 6 | Quest-reward gap | ninja | "you skipped +10% cold res from Act 2" | M | needs reward list | PB-13 | **yes (PB-13)** |
 | 7 | Stun threshold / heavy stun check | code | "heavy stun threshold below a boss slam" | M | game rules for 0.5 must be confirmed in `vendor/pob2` | none | no |
 | 8 | **Built (PB-15)**: per-item requirement check | code | "item X needs 120 Int, you have 98" | S | bases data has requirements | none | no |
-| 9 | **Partly built (PB-15)**: gem level vs character level, corrupted levels | code | "Skill gem 3 levels behind what your level allows" | S | `Gem@corruptLevel` unread today | none | no |
+| 9 | **Built (PB-15, PB-16)**: gem level vs character level, corrupted levels, levels behind | code | "Skill gem 3 levels behind what your level allows" | S | `Gem@corruptLevel`; `levelRequirement` from `skill-levels.json` | none | no |
 | 10 | **Built (PB-15)**: `Import@lastLeague` freshness/league for a pasted code | code | league label on a pasted code (never "stale", code is truth) | S | none | none | no |
 | 11 | **Built (PB-15)**: build notes shown in Sheet | code | author's notes beside the analysis | S | user text: render as text, no HTML | none | no |
 | 12 | `TradeSearchWeights` seeds "Find on trade" | code | trade search uses the user's own weights | M | weights map to trade ids | B4-1 | **yes (data)**, with B4-1 |
@@ -214,8 +214,11 @@ PB-15 built rows 1, 8, 10, 11 and the code-only half of row 9 (2026-12-01):
   `item-req-<slot>-<kind>` and the Detail checks list "Items you cannot equip". Silent for an unknown base, an item that
   changes its own requirements, or the inactive weapon set. Needs `AnalyzeOptions.bases` (the web page loads `bases.json`).
 - Row 9: `gear/gem-levels.ts` reads `Gem@corruptLevel` (PoB calculates at `level + corruptLevel`) and lists corrupted gems and
-  gems above the character's level (Detail checks, "Gem levels"). **Not built:** "N levels behind what your level allows"
-  needs PoB's per-level `levelRequirement`, which the skill-levels export drops (Owner queue PB-16, data).
+  gems above the character's level (Detail checks, "Gem levels").
+- Row 9, PB-16 (2026-12-01): `skill-levels.json` keeps PoB's `levelRequirement` as the 5th entry of each level row.
+  `auditGemLevels` adds `levelsBehind` (shown level vs the highest level the character level allows, capped at 20: PoB's
+  table runs to 40 for item-granted levels) with provenance `pob-export`. It covers the 125 attack skills; every other
+  gem (spells, supports) is listed under "not checked", never guessed. Needs `AnalyzeOptions.gemLevelRequirements`.
 - Row 10: the Sheet's League row reads `Import@lastLeague` (label "League (last import)", `pob-export`); a code without
   it still lists League as missing. The code is never called stale.
 - Row 11: `outline.notes` (`<Notes>` verbatim) shows in a "Build notes" group on the Sheet as a text node. The Markdown and HTML

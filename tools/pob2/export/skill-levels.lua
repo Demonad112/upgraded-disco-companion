@@ -36,7 +36,6 @@ local function levelRows(levels)
 		if type(n) == "number" then
 			local row = scalars(levels[n])
 			row.level = n
-			row.levelRequirement = nil
 			local nums = L.list(levels[n])
 			if nums and #nums > 0 then
 				row.values = nums

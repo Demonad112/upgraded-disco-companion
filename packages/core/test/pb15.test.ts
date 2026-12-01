@@ -100,14 +100,44 @@ describe('row 8: the finding', () => {
 describe('row 9: gem levels', () => {
   const groups = readPobSnapshot(XML).skills.sets[0]!.groups
   it('shows effective level = level + corruptLevel and lists corrupted changes; skips disabled gems', () => {
-    const rows = auditGemLevels(groups, 80)
+    const { rows } = auditGemLevels(groups, 80)
     expect(rows).toEqual([
       expect.objectContaining({ name: 'Quarterstaff Strike', level: 20, corruptLevel: -1, effectiveLevel: 19 }),
     ])
   })
   it('flags a gem level above the character level', () => {
-    const rows = auditGemLevels(groups, 15)
+    const { rows } = auditGemLevels(groups, 15)
     expect(rows.find((r) => r.name === 'Quarterstaff Strike')!.aboveCharacter).toBe(true)
+  })})
+
+describe('PB-16: gems behind the level the character allows', () => {
+  // levelRequirement per gem level, as skill-levels.json carries it (index = level - 1).
+  const reqs = { 'Quarterstaff Strike': [0, 3, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54, 58, 62, 66, 70, 74], 'Heavy Swing': [0, 3, 6, 10, 14] }
+  const groups = readPobSnapshot(XML).skills.sets[0]!.groups
+  it('counts levels behind from the shown level and the character level', () => {
+    // Character 80: Quarterstaff Strike could be level 20 (cap), shown 20 -> 0 behind; Heavy Swing capped at 5, shown 3 -> 2 behind.
+    const { rows } = auditGemLevels(groups, 80, reqs)
+    expect(rows.find((r) => r.name === 'Heavy Swing')).toMatchObject({ levelsBehind: 2, level: 3 })
+    expect(rows.find((r) => r.name === 'Quarterstaff Strike')!.levelsBehind).toBe(0)
+  })
+  it('stops at the highest level the character level reaches', () => {
+    const { rows } = auditGemLevels(groups, 15, reqs)
+    // level 15 reaches gem level 5 for Heavy Swing (requirement 14), so 2 behind; Quarterstaff reaches 5 but shows 20.
+    expect(rows.find((r) => r.name === 'Heavy Swing')!.levelsBehind).toBe(2)
+    expect(rows.find((r) => r.name === 'Quarterstaff Strike')!.levelsBehind).toBe(0)
+  })
+  it('never counts levels past 20, which only items grant', () => {
+    const long = { 'Heavy Swing': [...Array(40).keys()].map((i) => i * 2) }
+    expect(auditGemLevels(groups, 80, long).rows.find((r) => r.name === 'Heavy Swing')!.levelsBehind).toBe(17)
+  })
+  it('names gems the table does not cover instead of guessing', () => {
+    const { notChecked } = auditGemLevels(groups, 80, { 'Quarterstaff Strike': reqs['Quarterstaff Strike'] })
+    expect(notChecked).toEqual(['Heavy Swing'])
+  })
+  it('checks nothing without a table or a character level', () => {
+    expect(auditGemLevels(groups, 80).notChecked).toEqual(['Quarterstaff Strike', 'Heavy Swing'])
+    expect(auditGemLevels(groups, null, reqs).rows.every((r) => r.levelsBehind === null)).toBe(true)
+    expect(auditGemLevels(groups, null, reqs).notChecked).toEqual(['Quarterstaff Strike', 'Heavy Swing'])
   })
 })
 

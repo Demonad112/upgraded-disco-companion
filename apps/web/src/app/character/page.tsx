@@ -27,6 +27,7 @@ import { EMPTY_PROMPT, IMPORT_PROMPT, NINJA_IMPORT_BLOCKED, PROXY_BASE } from '@
 import { PageHeader } from '@/components/layout/PageHeader'
 import { analysisNeedsDisplay, useModTiers } from '@/lib/useModTiers'
 import { useBaseCatalog } from '@/lib/useBaseCatalog'
+import { useGemLevelRequirements } from '@/lib/useGemLevelRequirements'
 import { useSupportCatalog } from '@/lib/useSupportCatalog'
 import { usePassiveTree } from '@/lib/usePassiveTree'
 import { useCharacterTab } from '@/lib/characterTab'
@@ -128,18 +129,21 @@ export default function Home() {
   const catalog = catalogState.status === 'ready' ? catalogState.catalog : null
   // Item bases for the requirement check on a pasted code (PB-15).
   const bases = useBaseCatalog(treeWanted && tiersIn && source === 'pob-export')
+  // Per-level gem requirements for "N levels behind" on a pasted code (PB-16).
+  const gemLevelRequirements = useGemLevelRequirements(treeWanted && tiersIn && source === 'pob-export')
   const analysisOptions = useMemo(
     () => ({
       ...(baseTiers ? { tiers: baseTiers } : {}),
       ...(tree ? { tree } : {}),
       ...(catalog ? { catalog } : {}),
       ...(bases ? { bases } : {}),
+      ...(gemLevelRequirements ? { gemLevelRequirements } : {}),
       ladder,
       source,
       engine,
       dataVersion: SHIPPED_DATA_VERSION,
     }),
-    [baseTiers, tree, catalog, bases, ladder, source, engine],
+    [baseTiers, tree, catalog, bases, gemLevelRequirements, ladder, source, engine],
   )
   // The card pass's options: one object per source, so inputs arriving before the fixes pass do not re-run it.
   const cardOptions = useMemo(() => ({ source, engine, dataVersion: SHIPPED_DATA_VERSION }), [source, engine])
