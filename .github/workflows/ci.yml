@@ -88,6 +88,10 @@ jobs:
       - name: Typecheck
         if: needs.changes.outputs.code == 'true'
         run: npm run typecheck
+      - name: Reference decodes match the codes (CA-1)
+        if: needs.changes.outputs.code == 'true'
+        # Typecheck built core; a decoded.md that drifts from fresh decoder output fails here, not only in the local gate.
+        run: npm run decode:reference -- --check
       - name: Lint
         if: needs.changes.outputs.code == 'true'
         run: npm run lint

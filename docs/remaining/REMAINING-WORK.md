@@ -17,6 +17,7 @@ Class codes:
 ## Owner queue
 One row per Needs-owner item, with the recommended answer. Answer by ID in a prompt's `Owner notes`.
 Answers of 2026-11-27 (MC-1 "Yes, do MC-1") are applied; row in `archive/REGISTER-CLOSED.md`.
+Answers of 2026-12-01: CA-1 applied (CI step "Reference decodes match the codes"); CA-3 applied (bound 10%, measured max 0.12% on both codes); perf-import median of 3 (owner: "go ahead with this recommendation if you validate it first"). NI1-7 deferred ("disregard this for now").
 Answer of 2026-12-01 (PB-13, "yes, as a new generated data file") is applied without a new file: `passive-tree.json` already carries PoB's 17 configurable rewards (`characterBase.questRewards`, from `QuestRewards.lua` via `tools/pob2/export/constants.lua`); the Sheet's "Quest rewards not taken" lists the gaps. Passive-point quests (`useConfig = false`) are not compared.
 Answer of 2026-11-27 (mini-calc parity, Tempest Bell / Whirling Assault): owner chose "Yes, extend the skill exporters". `skill-levels.json` carries per-level cooldown and stored uses and each gem's quality stats; `pob-skills.json` mod rows carry PoB's tags (`neg`, `threshold`, DistanceRamp `ramp`). All four estimated skills on both reference codes were measured within 0.3% of PoB's TotalDPS; `offence-accuracy.test.ts` asserts 2% for these skills and 25% for the main-skill self-check.
 Answers of 2026-11-25 (V1-1 signed off, B2-4a keep S–D) are applied; rows in `archive/REGISTER-CLOSED.md`.
@@ -26,10 +27,8 @@ Answers of 2026-11-17 (HG1-1, -2, -4, -5, -6) are applied. Answers of 2026-11-15
 | ID | Question | Recommended answer | Source |
 |---|---|---|---|
 | NI1-7 | Userscript 1.2.1: drop hover capture and stop carrying `tooltips` (A3 row 7; keep `pageText` and `sections`). Page report: `tooltipHits` 0 of 115 icons, `pageText` 4425 chars vs a 522309-byte model | Yes, after your Tampermonkey test; optionally re-run the report once on desktop to rule out a touch-only 0 | `docs/plans/NI1-A2-A3-WIRING.md` |
-| CA-1 | Add `npm run decode:reference -- --check` to `.github/workflows/ci.yml` (today it runs only in the local gate), so a `decoded.md` that drifts from the code fails CI | Yes | character-analysis PR, 2026-11-30 |
-| CA-2 | Make `pob2-oracle` a required check (PB-2a, still pending) | Yes | character-analysis PR |
-| CA-3 | Tighten `offence-accuracy` from 25% to 10%: estimates now show only for skills with no Full DPS row in the code | Yes, after one CI run measures the bound | character-analysis PR |
-| CA-4 | Design review of the downloaded HTML sheet (palette, fonts, print sheet) and of the Sheet's collapsible sections and Find box | Review on the PR preview | character-analysis PR |
+| CA-2 | Make `pob2-oracle` a required check (PB-2a). Owner said yes 2026-12-01; a session cannot write rulesets (proxy 403) | Owner: Settings → Rules → "main: required checks" → add status check `pob2-oracle` (skipped runs count as passing) | character-analysis PR |
+| CA-4 | Design review of the downloaded HTML sheet and the Sheet's collapsible sections and Find box. Code-read suggestions given 2026-12-01 (in chat) | Look on the PR preview | character-analysis PR |
 
 Superseded NP1 rows and answered GF1-1..3 are in `archive/REGISTER-CLOSED.md`. NP1-3 was never used (gap left as is).
 
