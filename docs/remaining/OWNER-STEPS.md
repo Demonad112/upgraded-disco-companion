@@ -65,6 +65,10 @@ Do them in the order shown; they are independent. The step numbers stay the same
   - Both have enough green runs (15 and 10 by 2026-11-27, none red). A skipped run counts as passing, so a PR that doesn't touch their paths isn't blocked.
   - Where: GitHub → Settings → Branches (or Rules) → the `main` rule → Require status checks → add `pob2-oracle` and `pob-engine`.
 
+- [ ] **19. Require branches to be up to date before merging** (CA-5) (2 min)
+  - Approved 2026-12-01 ("the rest of the recommendations are good"). Today two PRs that are each green can merge and break `main` together.
+  - Where: GitHub → Settings → Rules → `main: required checks` → Require status checks → tick "Require branches to be up to date before merging". Leave the admin bypass as it is (CA-5: kept).
+
 - [ ] **18. Publish the browser PoB engine** (PE-3) (5 min, free)
   - Push the tag `v0.23.1-1` on `main` of `Demonad112/disco-pob-calc` (only the tag: CI creates the release itself and fails if one already exists). From a clone: `git pull && git tag v0.23.1-1 && git push origin v0.23.1-1`. CI builds, tests, then attaches `pob-calc-7d6f530….tar.gz` and its `.sha256` to the release (~15 min).
   - Then tell a session "pin the browser engine release v0.23.1-1": it runs `node apps/web/scripts/fetch-pob-calc.mjs --update v0.23.1-1` and opens the PR. Passes when the Damage tab of a pasted code says "Path of Building 0.23.1 calculated N more skills" on the preview.
@@ -82,6 +86,9 @@ Do them in the order shown; they are independent. The step numbers stay the same
   - On `/trade/`, build a long search (many stats) and open it. Passes if trade loads it, not an error.
   - Change the listing status (online / any) and open it again. Passes if trade shows the same status.
   - If you play on console: say whether trade links work for your realm.
+
+- [ ] **20. Send one minion PoB2 code** (`next-analysis.md` §4 row 4) (5 min)
+  - Any minion build. It becomes a new reference fixture so the Sheet can show minion damage and life. Paste it into a session with "minion fixture".
 
 ## Report back
 In your next chat, paste the step numbers you ticked plus anything that failed, for example "2-4 done, 7: tab bar stays up on

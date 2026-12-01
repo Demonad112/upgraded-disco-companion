@@ -62,7 +62,7 @@ leave 1.2.0 as is, get the page report, and if `itemIcons` > 0 with `tooltipHits
 | 4 ✅ | **Passive counts**: unspent points = `passives` − allocated main-tree nodes (113 vs 123 here) and unspent ascendancy points | Unspent-point finding beyond anoints | S | Counts are not `passiveSelection.length` (types.ts note); show as a question, not a defect |
 | 5 | **Charms and flasks audit** with mod ids (`FlaskExtraCharges5`, `CharmGainLifeOnUse6`) | Tier-aware flask/charm advice | M | Reuse `gear/audit` tiering; needs charm/flask mod tiers in `packages/data` (**Needs-owner: data**) |
 | 6 ✅ | **Name `stat_85`/`stat_87`** (ES recharge/s, recharge-delay reduction) in the breakdown id map | Attribution for recovery stats | S | Page text gives the anchor (353/s); one sample only, so confirm on a second character first |
-| 7 | **Extras**: stop carrying `pageText` and `tooltips` (redundant with charModel, largest payload); keep `resources` for history and ladder if the report shows any | Smaller hand-off, nothing lost | S | Owner call; reverses "carry only" for two fields |
+| 7 | **Extras**: stop carrying `pageText` and `tooltips` (redundant with charModel, largest payload); keep `resources` for history and ladder if the report shows any | Smaller hand-off, nothing lost | S | Owner call; reverses "carry only" for two fields. **2026-12-01: keep carrying both for now; decide after the A2 page report shows whether anything reads them** (owner: "the rest of the recommendations are good") |
 
 Out of scope until the page report shows the data exists: history, ladder context, account list, lookup dictionaries.
 

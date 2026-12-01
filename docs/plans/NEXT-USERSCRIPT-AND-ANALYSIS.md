@@ -11,7 +11,9 @@ currently set"). Don't bring back a PoB2-MCP comparison run.
 
 Part A status, 2026-11-30: userscript 1.2.0 built (`NI1-NINJA-HANDOFF.md` phase 2): generic capture of every
 page-loaded `/api/` JSON, page text and tooltips as hand-off `extras`, Save character sheet, Copy page report (step
-A1). Owner tested it on a real character page the same day ("the report as it worked", #285). Open: paste the real page report (A2) and wiring the chosen fields into the analysis (A3). Part B not started.
+A1). Owner tested it on a real character page the same day ("the report as it worked", #285). A3 rows 1, 2, 4, 6 built (`NI1-A2-A3-WIRING.md`); rows 3, 5, 7 wait on the owner (PB-13, data, owner call). Still open: the real "Copy page report" JSON from the owner (closes A2; nothing else in Part A can be built without it or without an owner Tampermonkey test).
+
+Part B status, 2026-12-01: done, `docs/plans/next-analysis.md` §1–4 (PB-8 closed; build follow-up PB-15).
 
 Paste everything inside the fence into a new session on this repo.
 
