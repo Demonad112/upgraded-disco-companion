@@ -12,6 +12,7 @@
     "bases.json",
     "pob-skills.json",
     "skill-levels.json",
-    "passive-tree.json"
+    "passive-tree.json",
+    "utility-mods.json"
   ]
 }

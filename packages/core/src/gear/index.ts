@@ -7,6 +7,7 @@
 
 export * from './tiers.js'
 export * from './analyze.js'
+export * from './utility-tiers.js'
 export * from './audit.js'
 export * from './content.js'
 export * from './waystone.js'

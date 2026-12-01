@@ -34,6 +34,7 @@ import { characterShareLink } from '@/lib/pobLink'
 import { SHIPPED_DATA_VERSION } from '@/lib/constants'
 import { downloadText, fmt, freshness, gemsOf, outlineToHtml, outlineToMarkdown, sheetFileName, sourceOf, valueText, type SheetExtras } from '@/lib/sheetExport'
 import { diffOutlines } from '@/lib/outlineDiff'
+import { useUtilityTiers } from '@/lib/useUtilityTiers'
 import pobCalcLock from '../../../pob-calc.lock.json'
 
 /** What the sheet needs to know about the paste behind the character. */
@@ -200,9 +201,10 @@ export function CharacterSheet({
     if (!ids || tiersState.status !== 'ready') return null
     return analysis.items.filter((i) => i.active && ids[String(i.slotId)]).map((i) => analyzeItemByIds(i, ids[String(i.slotId)]!, tiersState.tiers, analysis.defense))
   }, [input, tiersState, analysis])
+  const utility = useUtilityTiers(!!input)
   const outline = useMemo<CharacterOutline | null>(
-    () => (snap && input ? buildCharacterOutline(snap, { box: input.box, config: input.config, tree, items, idItems, ...(input.name ? { name: input.name } : {}), ...(input.ninja ? { ninja: input.ninja } : {}) }) : null),
-    [snap, input, tree, items, idItems],
+    () => (snap && input ? buildCharacterOutline(snap, { box: input.box, config: input.config, tree, items, idItems, utility, ...(input.name ? { name: input.name } : {}), ...(input.ninja ? { ninja: input.ninja } : {}) }) : null),
+    [snap, input, tree, items, idItems, utility],
   )
 
   const [query, setQuery] = useState('')

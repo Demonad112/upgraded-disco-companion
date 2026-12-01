@@ -115,7 +115,7 @@ export interface CharacterOutline {
   /** Full DPS rows the code carries that no group runs by name (sub-skills such as a strike's projectile), as read. */
   otherFullDps: OutlineField<number>[]
   equipment: OutlineItem[]
-  /** Flasks and charms: listed, not analysed. */
+  /** Flasks and charms: listed; explicit lines carry a tier where `utility` data is passed (PB-14). */
   utility: OutlineItem[]
   tree: {
     points: OutlineField[]

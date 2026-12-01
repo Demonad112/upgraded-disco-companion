@@ -67,6 +67,14 @@ byte-identical), and the full commit, PoB version and tree version ride along. T
 patch that doesn't extend it. `@poe2/core` reads the file with `readDataVersion` and stamps answers with
 `provenanceFor` (tiers ported from demonad112/poe2-mcp2, MIT).
 
+## `utility-mods.json` (flask and charm ladders)
+
+Built by `scripts/build-utility-mods.mjs` (`npm run build:utility-mods -w @poe2/data`, also the last step of `build:pob`)
+from PoB's `data.itemMods.Flask` / `.Charm` (exporter `mods.lua`, keys `flask` and `charm`). Per mod: prefix/suffix, affix
+name, level, group and PoB's text with its `(min-max)` ranges. No stat ids (PoB carries none). Core reads a tier as the
+mod's rank among its group by level (`UtilityTiers`); the Sheet tiers a flask or charm line by poe.ninja's mod id where a
+hand-off names it, else by text and roll when one group fits. Implicit and unique lines are not in it and say so.
+
 ## `mod-tiers.json` from Path of Building
 
 Built by `scripts/build-mod-tiers-pob.mjs` from PoB's loaded `data.itemMods.Item`,

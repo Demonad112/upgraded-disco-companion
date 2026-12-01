@@ -196,7 +196,7 @@ Order = value to the recommendations list (a new finding the user can act on bea
 | 12 | `TradeSearchWeights` seeds "Find on trade" | code | trade search uses the user's own weights | M | weights map to trade ids | B4-1 | **yes (data)**, with B4-1 |
 | 13 | Attribute-node choices (`AttributeOverride`) | code | which +attribute picks were taken, swaps that free a requirement | M | node data | 8 | no |
 | 14 | Other item/config/skill sets compared | code | "your set 2 has 20% more DPS" style notes | L | engine needed per set | engine | no |
-| 15 | Flask/charm tiers and sustain | ninja (ids) + code | tier-aware flask/charm advice, uptime | M | charm/flask tiers in `packages/data` | A3 row 5 | **yes (data)** |
+| 15 | Flask/charm tiers and sustain | ninja (ids) + code | tier-aware flask/charm advice, uptime | M | charm/flask tiers in `packages/data` | A3 row 5 | **yes (data)**; tiers **built** (PB-14, Sheet lines); sustain/advice not started |
 | 16 | Tree suggestions per stat (`suggestNodesForStat`) | code + tree | "take node N for +X% fire res" | M | built but untested on real trees | tree data | design: **yes** if it adds a new UI section (`apps/web/CLAUDE.md`) |
 | 17 | Passive node names in Attribution | ninja/code + tree | names instead of ids | S | none | tree data | no |
 | 18 | Chakra runes / Runic Meridians | ninja | complete gear list | S | slot id unknown: the 2026-12-01 page report is structure only (`charModel.items` array(15) of 2-key objects, no values), so it cannot show a slot id; the page has a "RUNES" section (`dom.headings`) | a fresh hand-off, or the character sheet's item list | no |

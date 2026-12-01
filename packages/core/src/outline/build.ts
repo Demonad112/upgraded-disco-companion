@@ -7,6 +7,7 @@
 
 import type { DamageSplit, SkillDamage } from '../dps/index.js'
 import type { ItemAnalysis } from '../gear/analyze.js'
+import { modShape, type UtilityKind, type UtilityTiers } from '../gear/utility-tiers.js'
 import type { Provenance } from '../model/types.js'
 import { slotLabel } from '../model/slots.js'
 import { NODE_KIND, type PassiveTree } from '../tree/index.js'
@@ -43,6 +44,8 @@ export interface OutlineOptions {
    * its id; any other falls back to `items` (text-matched).
    */
   idItems?: readonly ItemAnalysis[] | null
+  /** PB-14: flask and charm ladders (`generated/utility-mods.json`), for the tiers of the `utility` lines. */
+  utility?: UtilityTiers | null
   /** poe.ninja's values for rows the code cannot carry (`buildNinjaFill`). Used only where the code has none. */
   ninja?: OutlineNinjaFill | null
 }
@@ -250,6 +253,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
   // ---- items
   const tiersBySlot = new Map<number, ItemAnalysis>()
   for (const it of opts.items ?? []) tiersBySlot.set(it.slotId, it)
+  const utilityIds = new Set(nf.utilityIds ?? [])
   const idsBySlot = new Map<number, ItemAnalysis>()
   for (const it of opts.idItems ?? []) idsBySlot.set(it.slotId, it)
   const lineOf = (
@@ -262,11 +266,18 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
   ): OutlineItemLine => {
     const k = `${slot}.${source}${n}`
     const r = ranges.get(text)
+    const utilityKind = slotId === null ? /^(Flask|Charm) \d+$/.exec(slot)?.[1]?.toLowerCase() : undefined
     const textMatched = slotId === null ? undefined : tiersBySlot.get(slotId)?.mods.find((m) => sameModText(m.text, text))
     const byId = slotId === null ? undefined : idsBySlot.get(slotId)?.mods.find((m) => m.id !== null && m.tier !== null && sameModShape(m.text, text))
     const analysed = byId ?? textMatched
     let tier: OutlineField<number>
-    if (!opts.items) tier = track(missing(`${k}.tier`, 'Tier', 'mod tier data is not loaded'))
+    if (utilityKind && opts.utility) {
+      if (source !== 'explicit') tier = track(missing(`${k}.tier`, 'Tier', `${source} lines have no tier ladder`))
+      else {
+        const res = opts.utility.tierOfLine(utilityKind as UtilityKind, text, utilityIds)
+        tier = res.ok ? track({ key: `${k}.tier`, label: 'Tier', value: res.tier.tier, provenance: 'derived' }) : track(missing(`${k}.tier`, 'Tier', res.reason))
+      }
+    } else if (!opts.items) tier = track(missing(`${k}.tier`, 'Tier', 'mod tier data is not loaded'))
     else if (analysed && analysed.tier !== null) tier = track({ key: `${k}.tier`, label: 'Tier', value: analysed.tier, provenance: 'derived' })
     else tier = track(missing(`${k}.tier`, 'Tier', analysed?.unresolved ?? 'this line is not in the craftable ladder data'))
     return {
@@ -481,8 +492,7 @@ export function questLabel(name: string): string {
  */
 /** `sameModText` with the numbers (rolls and `(min-max)` ranges) ignored: a ladder's template against a rolled line. */
 export function sameModShape(a: string, b: string): boolean {
-  const n = (s: string) => s.replace(/\(?-?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\)?/g, '#').replace(/\[(?:[^\]|]+\|)?([^\]]+)\]/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase()
-  return n(a) === n(b)
+  return modShape(a) === modShape(b)
 }
 
 export function sameModText(a: string, b: string): boolean {
