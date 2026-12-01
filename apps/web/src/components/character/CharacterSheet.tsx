@@ -351,6 +351,11 @@ export function CharacterSheet({
       <Group id="sheet-quests" title="Quest rewards">
         <Fields fields={o.config.questRewards} />
       </Group>
+      <Group id="sheet-quest-gaps" title="Quest rewards not taken" note="Compared with Path of Building’s list of rewards the Config tab offers; quests that give passive points are not in it.">
+        <Fields
+          fields={o.config.questGaps.length ? o.config.questGaps : [{ key: 'questGaps', label: 'Not taken', value: 'none: the code takes every one', provenance: 'pob-export' }]}
+        />
+      </Group>
 
       <section id="sheet-missing" aria-labelledby="sheet-missing-title" className="card p-4 sm:p-5" data-testid="sheet-missing">
         <h3 id="sheet-missing-title" className="text-sm font-semibold text-ink">

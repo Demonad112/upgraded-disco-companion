@@ -5516,6 +5516,15 @@
         "value": "15% increased Global Armour, Evasion and Energy Shield",
         "provenance": "pob-export"
       }
+    ],
+    "questGaps": [
+      {
+        "key": "questGaps",
+        "label": "Quest rewards not taken",
+        "value": null,
+        "provenance": "missing",
+        "reason": "the passive tree data is not loaded"
+      }
     ]
   },
   "missing": [
@@ -6867,6 +6876,11 @@
     {
       "key": "ascendancyNodes",
       "label": "Ascendancy notables",
+      "reason": "the passive tree data is not loaded"
+    },
+    {
+      "key": "questGaps",
+      "label": "Quest rewards not taken",
       "reason": "the passive tree data is not loaded"
     }
   ]
