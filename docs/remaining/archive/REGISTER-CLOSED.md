@@ -301,3 +301,9 @@ NP1-1, NP1-4, NP1-5 are superseded by PoB-code import (`docs/plans/pob2-alignmen
 | ID | Item | Class | Origin | Recommended / notes | Status |
 |---|---|---|---|---|---|
 | PB-12 | Text-matched mod ids from a code are not always legal for the item: 4 of 9 rares carry an id from a wrong class (e.g. the amulet's `IncreasedCastSpeed1`, a ring's `ColdDamagePercent5`); the weapon's local crit chance reads 3.19 against a 311-380 ladder (gain 496.81); the amulet's `+1 Prefix / -1 Suffix Modifier allowed` implicit is not resolved, so its capacity reads 3/3 not 4/2 | M | PB-5 | Recommended: in `gear/text-mods.ts` prefer ids whose class matches the base, scale stats stored in hundredths, and resolve the two-stat implicit from its display entry. Red tests: `cf-yykiuy.test.ts` states the ids today; `mods.test.ts` uses the one legal item | done in CP-2: wrong-class ids no longer occur on either code (spawn rules since PB-5's follow-up), hundredths were already scaled (`scaleFor`); the two-line implicit is matched as one mod and same-text implicits of two classes (`AmuletImplicit…` / `RingImplicit…`) are told apart by the item's class |
+
+## PB-8 (moved 2026-12-01)
+
+| ID | Item | Status |
+|---|---|---|
+| PB-8 | B8: gap audit → `docs/plans/next-analysis.md` | done 2026-12-01: coverage plan written (checks today, code XML read/unread, userscript extras, merged ranked table); build follow-up is PB-15 |

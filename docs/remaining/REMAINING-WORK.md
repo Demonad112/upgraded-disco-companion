@@ -30,6 +30,7 @@ Answers of 2026-11-17 (HG1-1, -2, -4, -5, -6) are applied. Answers of 2026-11-15
 | CA-2 | Make `pob2-oracle` a required check (PB-2a, still pending) | Yes | character-analysis PR |
 | CA-3 | Tighten `offence-accuracy` from 25% to 10%: estimates now show only for skills with no Full DPS row in the code | Yes, after one CI run measures the bound | character-analysis PR |
 | CA-4 | Design review of the downloaded HTML sheet (palette, fonts, print sheet) and of the Sheet's collapsible sections and Find box | Review on the PR preview | character-analysis PR |
+| CA-5 | `main: required checks` ruleset: remove the admin bypass (Repository role Admin, mode `pull_request`) | Remove it. Checked 2026-12-01: the session's own token reports `current_user_can_bypass: pull_requests_only`, so an agent acting as the owner can merge a red PR; `guard`, `test` and `secrets` run on every PR (no `paths-ignore` on `pull_request`), so no docs-only PR ever needs the bypass; the last 20 merges (#271–#291) each had a green run of all three. Emergency path without it: an admin can still set the ruleset to Evaluate/Disabled for one merge and back. Alternative: keep it for emergencies only, as a written rule. Not changed by any session | owner prompt, 2026-12-01 |
 
 Superseded NP1 rows and answered GF1-1..3 are in `archive/REGISTER-CLOSED.md`. NP1-3 was never used (gap left as is).
 
@@ -63,7 +64,7 @@ Owner answers (2026-11-22, applied; do not re-ask):
 | PB-3d | Process: batches of about one PR of change, or run the gate in a cheap subagent that reports only pass/fail and failures, to avoid mid-batch context compaction | S | PB-3 rec 4 | Recommended: yes | open |
 | PB-6 | B6: analysis on `PobSnapshot`, PoB-only import UX | M | pob2-alignment | Sonnet, wave 5; import-UX half done in CP-3 | open (core half only) |
 | PB-7 | B7: one-command `pob2:bump`, league-rollover runbook | S | pob2-alignment | Haiku, wave 6; merges first of B7/B8 | open |
-| PB-8 | B8: gap audit → `docs/plans/next-analysis.md` | S | pob2-alignment | Sonnet, wave 6; docs only; GF1-8 is done. Run it with the prompt in `docs/plans/NEXT-USERSCRIPT-AND-ANALYSIS.md` (part B), which also covers the userscript. P0–P3 done 2026-11-30 (`docs/plans/next-analysis.md`); rows 4–7 wait | open |
+| PB-15 | Build `docs/plans/next-analysis.md` §4 rows 1, 8, 9, 10, 11 (charm-overkill wire-up, item requirements, gem level vs character level, `Import@lastLeague` label, build notes) | S | PB-8 | One batch, code-only, no Needs-owner kind; red-then-green in `packages/core/test`; e2e with `#pob=`/`#handoff` | open |
 
 ## Standing rules (no work)
 - Route, lazy and per-chunk budgets live in `scripts/route-weight.mjs` (source of truth; brotli, first load). It exits 1 when one is over and runs in CI (`ci.yml`). Raise one only on purpose, with the reason in the PR. Any change to home JS reports before and after.
