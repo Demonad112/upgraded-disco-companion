@@ -14,7 +14,7 @@ The pin is the commit of a **PoB2 release tag**, not the head of `dev`. The owne
 2. `npm run pob2:sync -- --commit <sha of the release tag vX.Y.Z>` (find it with `git ls-remote https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 refs/tags/vX.Y.Z`). Plain `npm run pob2:sync` takes the head of `dev`; use it only to look ahead, never as the pin.
 3. `npm run pob2:verify` must print `ok` (CI runs it too, and it is part of `check:all`).
 4. Review the diff: `git diff --stat vendor/pob2/PIN.json`, `changelog.txt`, then anything under `src/Modules` and `src/Classes` that touches calcs. Search `src/Data` and `src/TreeData` with Grep where possible (large files).
-5. Open a PR. Once B7 lands, `npm run pob2:bump` runs steps 2-3, rebuilds the generated data, regenerates the oracle files and prints a summary; until then, those later steps are manual.
+5. `npm run pob2:bump -- --commit <sha> [--tests-image <ref@sha256:...>] [--dry-run]` runs steps 2-3 and the rest in order, stopping on the first failure: `pob2:sync`, `pob2:verify`, `npm run build:pob -w @poe2/data`, `pob2:oracle` (`run.test.mjs` fails when an oracle's `pinCommit` differs from `PIN.json`). `--dry-run` prints the plan only. It ends with the pinned commit, PoB version and tree version, plus reminders. Then, by hand: bump the engine lock (`node apps/web/scripts/fetch-pob-calc.mjs --update <tag>`; its `pinCommit` must equal the `PIN.json` commit), redeploy `services/pob-engine`, add the new commit's gitleaks fingerprints to `.gitleaksignore` after committing (they include the commit sha), and open the PR.
 
 The git attributes keep the copy exact: `vendor/pob2/** -text linguist-vendored linguist-generated`. `.claude/settings.json` denies Edit/Write there.
 
@@ -58,6 +58,15 @@ The build scripts in `packages/data/scripts/` read that JSON and take the revisi
 
 **After `pob2:bump`:** rebuild all four artifacts with `npm run build:pob -w @poe2/data` (or `build:mod-tiers:pob`, `build:pob-skills`, `build:tree:pob`), review the diff of `packages/data/generated/`, then `npx vitest run -u` in `packages/core` if a golden moves. `scripts/pob2/data-stamp.test.mjs` fails when `PIN.json` moves without the data.
 
-## League rollover (stub; B7 completes it)
+## League rollover
 
-At a league start the owner pastes a new reference code under `packages/core/test/reference/<name>/code.txt`, the old one is deleted, then bump to the release that wrote it (above) and regenerate the oracle and goldens.
+At a league start the owner pastes a new reference code. Order matters: the pin must be the release that wrote the code, or the oracle stops matching.
+
+1. Add the code at `packages/core/test/reference/<name>/code.txt` and delete the old reference folder (`ninja-default`, `pob2-own`, or whichever it replaces). Update `packages/core/test/reference/README.md` and any test that names the old folder.
+2. Find the PoB2 release tag that wrote the code (the app version shown in PoB, or the code's `<PathOfBuilding2 ...>` version) and its commit: `git ls-remote https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 refs/tags/vX.Y.Z`. If the fork is behind, press **Sync fork** first.
+3. `npm run pob2:bump -- --commit <sha>` (sync, verify, `build:pob`, oracle regeneration, including `groups.oracle.json`).
+4. `npm run decode:reference` to rewrite `decoded.md` for the new code, then review it.
+5. In `packages/core`, `npx vitest run`, review every failing golden or `app.expected.json` diff, then `npx vitest run -u` and commit the `*.expected.json` with the cause (the golden diff).
+6. Bump the browser engine lock: `node apps/web/scripts/fetch-pob-calc.mjs --update <tag>` (its `pinCommit` must equal the new `PIN.json` commit).
+7. Redeploy `services/pob-engine` (container) on the new pin.
+8. `npm run gate`, then the PR. After the commit exists, add its gitleaks fingerprints to `.gitleaksignore`.
