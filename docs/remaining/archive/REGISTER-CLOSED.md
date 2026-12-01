@@ -320,3 +320,4 @@ NP1-1, NP1-4, NP1-5 are superseded by PoB-code import (`docs/plans/pob2-alignmen
 | ID | Item | Status |
 |---|---|---|
 | PB-15 | Build `next-analysis.md` §4 rows 1, 8, 9, 10, 11 | done 2026-12-01 except the half of row 9 that needs data: charm overkill in recommendations, per-item requirements, corrupted gem levels, league from `Import@lastLeague`, build notes on the Sheet. "N levels behind your level" is PB-16 (Needs-owner data: `levelRequirement` is not exported) |
+| PB-17 | Route budgets after PB-15 (`character` 232,000 B br, lazy 220,000 B br) | done 2026-12-01: owner said "Raise the budget"; `scripts/route-weight.mjs` edited with the cause |
