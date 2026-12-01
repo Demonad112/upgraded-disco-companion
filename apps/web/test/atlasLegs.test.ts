@@ -47,7 +47,26 @@ describe("routeLegs", () => {
     ]);
     expect(legs[0]!.path).toEqual([1, 2, 5]);
     expect(legs[1]!.path).toEqual([2]);
-    expect(legs[1]!.leg).toBe(2);
+    // AL1-1: already reached, so it opens no leg: it stays on leg 1.
+    expect(legs[1]!.leg).toBe(1);
+  });
+
+  it("does not let a no-op step break the leg: the next step still continues from the last real target (AL1-1)", () => {
+    const legs = routeLegs(graph, 1, [
+      { id: "a", nodes: [3] },
+      { id: "noop", nodes: [2] },
+      { id: "b", nodes: [4] },
+    ]);
+    expect(legs.map((l) => l.leg)).toEqual([1, 1, 1]);
+    expect(legs[2]!.path).toEqual([3, 4]);
+  });
+
+  it("a first step that is the start node sits on leg 1 and the next one continues it", () => {
+    const legs = routeLegs(graph, 1, [
+      { id: "root", nodes: [1] },
+      { id: "a", nodes: [2] },
+    ]);
+    expect(legs.map((l) => l.leg)).toEqual([1, 1]);
   });
 
   it("skips steps with no nodes or no path", () => {
