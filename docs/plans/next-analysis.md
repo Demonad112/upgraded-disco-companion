@@ -199,9 +199,9 @@ Order = value to the recommendations list (a new finding the user can act on bea
 | 15 | Flask/charm tiers and sustain | ninja (ids) + code | tier-aware flask/charm advice, uptime | M | charm/flask tiers in `packages/data` | A3 row 5 | **yes (data)** |
 | 16 | Tree suggestions per stat (`suggestNodesForStat`) | code + tree | "take node N for +X% fire res" | M | built but untested on real trees | tree data | design: **yes** if it adds a new UI section (`apps/web/CLAUDE.md`) |
 | 17 | Passive node names in Attribution | ninja/code + tree | names instead of ids | S | none | tree data | no |
-| 18 | Chakra runes / Runic Meridians | ninja | complete gear list | S | slot id unknown | a fresh hand-off | no |
-| 19 | History, ladder context, account list | ninja | progress over time, popular picks | L | not seen on a real page | A2 page report | no (data source unconfirmed) |
-| 20 | Drop `pageText`/`tooltips` from the hand-off | userscript | smaller hand-off | S | reverses "carry only" | owner | **yes** (A3 row 7) |
+| 18 | Chakra runes / Runic Meridians | ninja | complete gear list | S | slot id unknown: the 2026-12-01 page report is structure only (`charModel.items` array(15) of 2-key objects, no values), so it cannot show a slot id; the page has a "RUNES" section (`dom.headings`) | a fresh hand-off, or the character sheet's item list | no |
+| 19 | History, ladder context, account list | ninja | progress over time, popular picks | L | **absent on a real page** (2026-12-01 report: the only `/api/` request is `/model/147`; no history, ladder, builds-search or list request) | none: do not build; history stays the Checklist's own progress export | no (not buildable) |
+| 20 | Drop `tooltips` (not `pageText`) from the hand-off | userscript | smaller hand-off | S | report: `tooltipHits` 0; `pageText` is 4425 chars, under 1 % of the model, so keep it | owner (NI1-7) | **yes** (A3 row 7) |
 
 Why this order: 1 is a dead-code wire-up with a finished test; 2–3 add the two sustain questions every build asks and
 use values the code already carries; 4 opens a whole build type; 5–6 are queued owner data; the rest are readouts or

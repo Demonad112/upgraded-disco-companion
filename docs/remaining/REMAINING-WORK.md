@@ -24,6 +24,7 @@ Answers of 2026-11-17 (HG1-1, -2, -4, -5, -6) are applied. Answers of 2026-11-15
 
 | ID | Question | Recommended answer | Source |
 |---|---|---|---|
+| NI1-7 | Userscript 1.2.1: drop hover capture and stop carrying `tooltips` (A3 row 7; keep `pageText` and `sections`). Page report: `tooltipHits` 0 of 115 icons, `pageText` 4425 chars vs a 522309-byte model | Yes, after your Tampermonkey test; optionally re-run the report once on desktop to rule out a touch-only 0 | `docs/plans/NI1-A2-A3-WIRING.md` |
 | PB-13 | Quest-reward gap check (`docs/plans/next-analysis.md` row 4): which rewards the character has not taken, from `vendor/pob2` `QuestRewards.lua` | Yes: generate it with `npm run build:<name> -w @poe2/data` (new generated file) and compare to `questStats` | `docs/plans/next-analysis.md` |
 | CA-1 | Add `npm run decode:reference -- --check` to `.github/workflows/ci.yml` (today it runs only in the local gate), so a `decoded.md` that drifts from the code fails CI | Yes | character-analysis PR, 2026-11-30 |
 | CA-2 | Make `pob2-oracle` a required check (PB-2a, still pending) | Yes | character-analysis PR |
