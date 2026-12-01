@@ -29,16 +29,31 @@ export interface OutlineNinjaFill {
    * that id instead (`analyzeItemByIds`).
    */
   modIds?: Record<string, Record<string, string[]>>
+  /** Mod ids of the character's flasks and charms (they all share one `itemSlot`), for `UtilityTiers`. */
+  utilityIds?: string[]
 }
 
 const MOD_BUCKETS = ['implicit', 'explicit', 'crafted', 'desecrated'] as const
+
+/** Every mod id on the model's flasks and charms (`flasks`, and any item in slot 14). */
+export function utilityIdsOf(model: CharModel): string[] {
+  const ids = new Set<string>()
+  const flasks = (model as { flasks?: unknown }).flasks
+  for (const it of [...(Array.isArray(flasks) ? flasks : []), ...(model.items ?? []).filter((i) => i?.itemSlot === 14)] as { itemData?: { mods?: Record<string, unknown> } }[]) {
+    for (const list of Object.values(it?.itemData?.mods ?? {})) {
+      if (Array.isArray(list)) for (const e of list) if (typeof (e as { id?: unknown })?.id === 'string') ids.add((e as { id: string }).id)
+    }
+  }
+  return [...ids].sort()
+}
 
 /** Each item's mod ids by slot and bucket, as the model gives them. Items with none are left out. */
 export function modIdsOf(model: CharModel): Record<string, Record<string, string[]>> {
   const out: Record<string, Record<string, string[]>> = {}
   for (const it of model.items ?? []) {
     const mods = it?.itemData?.mods
-    if (!mods || typeof mods !== 'object' || typeof it.itemSlot !== 'number') continue
+    // Flasks, charms (slot 14) and jewels (12) share a slot between items: they are not keyed by it (see `utilityIdsOf`).
+    if (!mods || typeof mods !== 'object' || typeof it.itemSlot !== 'number' || it.itemSlot === 12 || it.itemSlot === 14) continue
     const buckets: Record<string, string[]> = {}
     for (const b of MOD_BUCKETS) {
       const list = (mods as Record<string, unknown>)[b]
@@ -87,5 +102,7 @@ export function buildNinjaFill(model: CharModel | null | undefined): OutlineNinj
   set('lastFetched', characterFreshness(model).asOf ?? undefined)
   const modIds = modIdsOf(model)
   if (Object.keys(modIds).length) out.modIds = modIds
+  const utilityIds = utilityIdsOf(model)
+  if (utilityIds.length) out.utilityIds = utilityIds
   return out
 }

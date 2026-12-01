@@ -97,6 +97,10 @@ export function decodeNinjaFill(raw: string | null): OutlineNinjaFill | null {
     }
     if (Object.keys(modIds).length) out.modIds = modIds
   }
+  if (Array.isArray(p.utilityIds)) {
+    const ids = p.utilityIds.filter((i): i is string => typeof i === 'string' && i.length > 0 && i.length < 120).slice(0, 80)
+    if (ids.length) out.utilityIds = ids
+  }
   return Object.keys(out).length ? out : null
 }
 
