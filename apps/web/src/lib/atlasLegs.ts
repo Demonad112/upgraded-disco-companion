@@ -4,7 +4,8 @@
  * The route is a list of steps, each with the tree node ids it names. Walking the steps in order, every step is
  * reached by the shortest path (BFS over `neighbours`) from the nodes already reached (the start node, then every
  * node on earlier paths). The path begins at the reached node it attaches to. A new leg starts when that attachment
- * is not the previous step's target, i.e. the route jumped back to branch off somewhere else.
+ * is not the previous step's target, i.e. the route jumped back to branch off somewhere else. A step whose target is
+ * already reached is a one-node path and keeps the current leg (AL1-1).
  */
 
 export interface LegGraph {
@@ -59,6 +60,12 @@ export function routeLegs(graph: LegGraph, start: number, steps: LegStepInput[])
     if (!step.nodes.length) continue
     const path = nearest(graph, reached, new Set(step.nodes))
     if (!path) continue
+    // AL1-1: a target already reached needs no walking, so it does not open a leg; it keeps the current one (and the
+    // next step still continues from the last real target). Before any leg exists it belongs to leg 1.
+    if (path.length === 1 && leg > 0) {
+      out.push({ stepId: step.id, path, leg })
+      continue
+    }
     const attachment = path[0]!
     if (leg === 0 || attachment !== lastTarget) leg++
     for (const id of path) reached.add(id)
