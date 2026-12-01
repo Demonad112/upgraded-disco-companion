@@ -1,7 +1,7 @@
 /**
- * Batch 3.1 acceptance: on both reference codes the mini-calc's main skill is within 25% of the code's own
+ * Batch 3.1 acceptance: on both reference codes the mini-calc's main skill is within 10% of the code's own
  * TotalDPS, and the per-skill estimates are compared with PoB's `groups.oracle.json`. The error is reported, and
- * asserted ≤ 25% after calibration for the skills in `CALIBRATED_OK` (the ones measured within it today); the rest
+ * asserted ≤ 10% after calibration for the skills in `CALIBRATED_OK` (the ones measured within it today); the rest
  * are listed with their error so a regression or an improvement shows in the diff.
  */
 
@@ -29,18 +29,18 @@ function data(): OffenceData {
   }
 }
 
-/** Skills whose calibrated estimate is within 25% of PoB's, on both codes. */
+/** Skills whose calibrated estimate is within 10% of PoB's, on both codes. */
 const CALIBRATED_OK = ['Storm Wave', 'Staggering Palm', 'Tempest Bell', 'Whirling Assault']
 
 describe.each(['ninja-default', 'pob2-own'])('mini-calc accuracy: %s', (name) => {
   const code = readFileSync(here(`./reference/${name}/code.txt`), 'utf8').trim()
   const oracle = JSON.parse(readFileSync(here(`./reference/${name}/groups.oracle.json`), 'utf8')).rows as { group: number; skill: string; TotalDPS?: number }[]
 
-  it('estimates the main skill within 25% of TotalDPS', async () => {
+  it('estimates the main skill within 10% of TotalDPS', async () => {
     const snap = await readPobSnapshotFromCode(code)
     const report = estimateOffence(snap, data())
     expect(report.mainEstimate).not.toBeNull()
-    expect(Math.abs(report.errorPct!)).toBeLessThanOrEqual(25)
+    expect(Math.abs(report.errorPct!)).toBeLessThanOrEqual(10)
     expect(report.state).toBe('calibrated')
   })
 
@@ -78,13 +78,13 @@ describe.each(['ninja-default', 'pob2-own'])('mini-calc accuracy: %s', (name) =>
     expect(report.skills.some((s) => s.group === report.mainGroup)).toBe(true)
   })
 
-  it('keeps the calibrated per-skill estimates within 25% of PoB for the supported skills', async () => {
+  it('keeps the calibrated per-skill estimates within 10% of PoB for the supported skills', async () => {
     const snap = await readPobSnapshotFromCode(code)
     const report = estimateOffence(snap, data())
     for (const s of report.skills) {
       const truth = oracle.find((r) => r.group === s.group && r.skill === s.name)?.TotalDPS
       if (!CALIBRATED_OK.includes(s.name) || s.group === report.mainGroup || !truth || s.value === null) continue
-      expect(Math.abs(s.value / truth - 1), `${s.name} (group ${s.group})`).toBeLessThanOrEqual(0.25)
+      expect(Math.abs(s.value / truth - 1), `${s.name} (group ${s.group})`).toBeLessThanOrEqual(0.1)
     }
   })
 })
