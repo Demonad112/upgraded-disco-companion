@@ -1,0 +1,90 @@
+{
+  "sameAsAnalyze": true,
+  "figures": [
+    {
+      "key": "Life",
+      "label": "Life",
+      "value": 1494,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "EnergyShield",
+      "label": "Energy shield",
+      "value": 2827,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Mana",
+      "label": "Mana",
+      "value": 790,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Spirit",
+      "label": "Spirit",
+      "value": 147,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Armour",
+      "label": "Armour",
+      "value": 75,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "Evasion",
+      "label": "Evasion",
+      "value": 7407,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "FireResist",
+      "label": "Fire resistance",
+      "value": 75,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "ColdResist",
+      "label": "Cold resistance",
+      "value": 80,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "LightningResist",
+      "label": "Lightning resistance",
+      "value": 76,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "ChaosResist",
+      "label": "Chaos resistance",
+      "value": 53,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "TotalEHP",
+      "label": "Effective health pool",
+      "value": 20451.924909954,
+      "provenance": "pob-export"
+    },
+    {
+      "key": "skill:Storm Wave",
+      "label": "Storm Wave damage per second",
+      "value": 186975.76477486314,
+      "provenance": "pob-export"
+    }
+  ],
+  "primarySkill": {
+    "name": "Storm Wave",
+    "totalDps": 186975.76477486314,
+    "provenance": "pob-export"
+  },
+  "sourceGaps": [
+    "Per-skill damage",
+    "Stat attribution — which item or passive grants each point",
+    "Ward",
+    "Raised maximum resistances"
+  ],
+  "score": null,
+  "tier": null
+}

@@ -17,6 +17,8 @@ import { fileURLToPath } from 'node:url'
 
 import { analyzeCharacter, type AnalyzeOptions } from '../src/analyze.js'
 import { pobToCharModel } from '../src/pob/to-model.js'
+import { analyzeSnapshot } from '../src/analyze-snapshot.js'
+import { readPobSnapshotFromCode } from '../src/pob/export.js'
 import { analysisCacheKey } from '../src/cache/key.js'
 import { holdingUp } from '../src/constraints/holding-up.js'
 import { mainWithReferenceDefence } from './helpers/main-build.js'
@@ -122,6 +124,26 @@ describe('golden outputs', () => {
     const { cacheKey: _key, ...out } = await view(model, { source: 'pob-export' })
     await expect(`${JSON.stringify(out, null, 2)}\n`).toMatchFileSnapshot('./golden/pob-code-main-no-oracle.expected.json')
   })
+
+  // PB-6 (core half): the reference codes through `analyzeSnapshot`. `sameAsAnalyze` pins that it answers what the
+  // CharModel pipeline answers; `figures` is the new part, each headline number with its source or missing reason.
+  for (const name of ['ninja-default', 'pob2-own'] as const) {
+    it(`snapshot-${name}`, async () => {
+      const code = readFileSync(here(`./reference/${name}/code.txt`), 'utf8').trim()
+      const snapshot = await readPobSnapshotFromCode(code)
+      const { figures, ...analysis } = await analyzeSnapshot(snapshot, { code })
+      const want = await analyzeCharacter(await pobToCharModel(code), { source: 'pob-export' })
+      const out = {
+        sameAsAnalyze: JSON.stringify(analysis) === JSON.stringify(want),
+        figures,
+        primarySkill: analysis.dps.primary ? { name: analysis.dps.primary.name, totalDps: analysis.dps.primary.totalDps, provenance: analysis.dps.primary.provenance } : null,
+        sourceGaps: analysis.sourceGaps.map((g) => g.what),
+        score: analysis.assessment.score,
+        tier: analysis.assessment.tier,
+      }
+      await expect(`${JSON.stringify(out, null, 2)}\n`).toMatchFileSnapshot(`./golden/snapshot-${name}.expected.json`)
+    })
+  }
 
   it('derived variants really differ from the base scenario', async () => {
     const keys = new Set<string>()

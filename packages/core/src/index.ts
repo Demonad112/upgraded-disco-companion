@@ -64,3 +64,4 @@ export * from './tree/suggest.js'
 
 export * from './outline/index.js'
 export * from './analyze.js'
+export * from './analyze-snapshot.js'

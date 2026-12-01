@@ -21,7 +21,7 @@ import type { BaseCatalog } from './gear/bases.js'
 import { auditGemLevels, type GemLevelAudit, type GemLevelRequirements } from './gear/gem-levels.js'
 import { checkItemRequirements, requirementRecommendation, type RequirementShortfall } from './gear/requirements.js'
 import { compareRecommendations } from './recommend/index.js'
-import { activeSkillSet } from './pob/snapshot.js'
+import { activeSkillSet, type PobSnapshot } from './pob/snapshot.js'
 import { resolveItemMods } from './gear/text-mods.js'
 import { analyzeItem } from './gear/analyze.js'
 import { gearFitReport, type GearFitReport } from './gear/fit.js'
@@ -358,6 +358,18 @@ export async function analyzeCharacter(
   input: CharModelResponse | CharModel | unknown,
   options: AnalyzeOptions = {},
 ): Promise<Analysis> {
+  return analyzeModel(input, options)
+}
+
+/**
+ * The analysis behind `analyzeCharacter` and `analyzeSnapshot`. `preRead`: the model's code already read, so the
+ * code is not decoded a second time (`analyzeSnapshot`); omitted, it is decoded from `pathOfBuildingExport`.
+ */
+export async function analyzeModel(
+  input: CharModelResponse | CharModel | unknown,
+  options: AnalyzeOptions = {},
+  preRead?: PobSnapshot,
+): Promise<Analysis> {
   const source: AnalysisSource = options.source ?? 'poe.ninja'
   const fromCode = source === 'pob-export'
   const unwrapped = unwrapCharModel(input)
@@ -376,9 +388,9 @@ export async function analyzeCharacter(
   let fullDpsRows = 0
   let gemLevels: GemLevelAudit = { rows: [], notChecked: [] }
   let codeLevel: number | null = null
-  if (model.pathOfBuildingExport) {
+  if (preRead || model.pathOfBuildingExport) {
     try {
-      const snapshot = await readPobSnapshotFromCode(model.pathOfBuildingExport)
+      const snapshot = preRead ?? (await readPobSnapshotFromCode(model.pathOfBuildingExport!))
       // CP-1: a code's per-stat breakdowns, read from its own lines and checked against its PlayerStats.
       if (fromCode && options.tree) fromCodeLines = codeBreakdowns(snapshot, model, options.tree)
       pobStats = readPlayerStats(snapshot)
