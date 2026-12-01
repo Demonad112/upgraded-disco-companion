@@ -153,7 +153,7 @@ Root gap found: `buildCharacterOutline` reads only the PoB code, and before this
 | 1 | Ward 854, ES recharge 353/s, recharge delay (4 s ÷ (1 + stat 87) = 3.51 s), item rarity 15%, deflect effect 40%, max resists F75/C80/L76/Ch75, account, league, last fetched, name | missing | **Built** (P1) |
 | 2 | Per-skill uses/s, crit, multiplier, hit chance, AoE, hit and DoT split (Hollow Resonance L44/C32/P17/F7) | damage mix missing; no per-group stats | **Built** (P2): main-skill `damageMix`, per-group `stats` |
 | 3 | Chakra runes, Runic Meridians | not shown | **Verified, not wired**: the reference code (Storm Wave) has none and Yykiuy's own code has no Chakra/Meridian items, so they are ninja-only. Wiring needs the raw `itemSlot` of those entries in `charModel.items`, which no capture shows. Next: read it from a fresh hand-off |
-| 4 | Quest rewards the character has taken (`questStats`) vs the full reward list | not compared | Needs-owner data (Owner queue PB-13) |
+| 4 | Quest rewards the character has taken vs the full reward list | compared for a PoB code (`config.questGaps`, Sheet "Quest rewards not taken"); `questStats` (ninja, dormant) not used | done (PB-13, 2026-12-01) |
 | 5 | Exact tiers from poe.ninja mod ids | text-matched tiers (4 of 9 rares carry a wrong-class id, PB-12) | Needs-owner data (Owner queue PB-14) |
 | 6 | Flask and charm sustain (uptime from charges, duration) | listed only | Not started |
 | 7 | Passive node names (`passiveSelectionSet`, keystones) | Attribution shows ids | Not started |

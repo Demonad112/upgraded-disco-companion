@@ -116,6 +116,7 @@ const statSections = (o: CharacterOutline): [string, OutlineField<unknown>[], st
   ['Passive tree', present([...o.tree.points, ...o.tree.keystones, ...o.tree.ascendancyNodes])],
   ['Config', present(o.config.settings), o.config.statement],
   ['Quest rewards', present(o.config.questRewards)],
+  ['Quest rewards not taken', present(o.config.questGaps)],
 ]
 
 // ---------- Markdown ----------

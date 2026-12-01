@@ -84,6 +84,12 @@ export interface OutlineConfig {
   /** Settings, in plain words, each read from the code or PoB's default. Empty under `none`. */
   settings: OutlineField<string>[]
   questRewards: OutlineField<string>[]
+  /**
+   * PB-13: the configurable quest rewards (PoB's `QuestRewards.lua`, via `tree.characterBase`) the code has not
+   * taken: a stat reward saved off, or a choice reward with no pick. Empty when every one is taken; one missing field
+   * when the tree data or the config is not there to compare.
+   */
+  questGaps: OutlineField<string>[]
 }
 
 export interface CharacterOutline {

@@ -370,6 +370,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
   const inputs = readPobInputs(snap)
   const settings: OutlineField<string>[] = []
   const questRewards: OutlineField<string>[] = []
+  const questGaps: OutlineField<string>[] = []
   if (mode !== 'none') {
     settings.push(
       track(read('configBoss', 'Boss', bossLabel(cfg.boss === 'None' ? 'None' : cfg.boss))) as OutlineField<string>,
@@ -411,8 +412,17 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
       }
     }
     if (questRewards.length === 0) questRewards.push(track(missing('questRewards', 'Quest rewards', 'the code ticks no quest reward')) as OutlineField<string>)
+    // PB-13: PoB counts a stat reward as taken unless the code saves it off, and a choice reward as not taken until a pick is saved.
+    const all = tree?.characterBase?.questRewards
+    if (!all) questGaps.push(track(missing('questGaps', 'Quest rewards not taken', 'the passive tree data is not loaded')) as OutlineField<string>)
+    for (const q of all ?? []) {
+      const saved = inputs.get(q.key)
+      const gap = q.stat !== undefined ? (saved === 'false' ? q.stat : null) : !saved || saved === 'None' ? `one of: ${(q.options ?? []).join(' / ')}` : null
+      if (gap) questGaps.push(track(read(`questGap:${q.key}`, `${questLabel(q.key)}`, gap)) as OutlineField<string>)
+    }
   } else {
     questRewards.push(track(missing('questRewards', 'Quest rewards', 'no config is assumed, so quest rewards are not listed')) as OutlineField<string>)
+    questGaps.push(track(missing('questGaps', 'Quest rewards not taken', 'no config is assumed, so quest rewards are not compared')) as OutlineField<string>)
   }
   const statement =
     mode === 'ninja'
@@ -422,7 +432,7 @@ export function buildCharacterOutline(snap: PobSnapshot, opts: OutlineOptions): 
       : mode === 'own'
         ? 'These numbers were calculated with the config saved in your code, listed below. The site adds no other conditions.'
         : 'No config is assumed. The numbers are the code’s own; the site adds no conditions.'
-  const config: OutlineConfig = { mode, statement, settings, questRewards }
+  const config: OutlineConfig = { mode, statement, settings, questRewards, questGaps }
 
   return {
     box: opts.box,
