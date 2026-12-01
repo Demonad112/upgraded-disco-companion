@@ -46,6 +46,31 @@ export async function openTab(page: Page, id: CharacterTabId) {
   await expect(page.locator(`#panel-${id}`)).toBeVisible({ timeout: 30_000 })
 }
 
+/**
+ * The offline setup every spec gets (refused offsite requests, the fixture character proxy, the PoB engine refusal
+ * unless asked for, Full effects). Exported for specs that open their own contexts (perf-import.spec).
+ */
+export async function installOffline(page: Page, pobEngine = false) {
+    await page.route(offsite, async (route) => {
+      const url = route.request().url()
+      if (url.includes('/api/character')) {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: character })
+      } else if (url.includes('/api/ladder')) {
+        await route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"offline"}' })
+      } else {
+        await route.abort()
+      }
+    })
+    if (!pobEngine) await page.route(/\/pob-calc\//, (route) => route.fulfill({ status: 404, body: '' }))
+    // Headless Chromium renders with SwiftShader, which auto effects read as Still; pin Full so every spec sees the
+    // full site. Only when nothing is stored, so a spec's own pick (and a reload after it) wins. See fx-tier.spec.
+    await page.addInitScript(() => {
+      try {
+        if (!localStorage.getItem('poe2-fx-tier')) localStorage.setItem('poe2-fx-tier', JSON.stringify({ v: 1, choice: 'full', auto: 'full' }))
+      } catch {}
+    })
+}
+
 export const test = base.extend<{ errors: string[]; pobEngine: boolean }>({
   /**
    * The browser PoB engine (src/lib/pobEngineBrowser.ts) spends ~25 s and ~500 MB per pasted code. Specs that don't
@@ -61,24 +86,7 @@ export const test = base.extend<{ errors: string[]; pobEngine: boolean }>({
         // Refused external requests log as failed loads; those are the test's doing.
         if (m.type() === 'error' && !/Failed to load resource|net::ERR_FAILED/.test(m.text())) errors.push(m.text())
       })
-      await page.route(offsite, async (route) => {
-        const url = route.request().url()
-        if (url.includes('/api/character')) {
-          await route.fulfill({ status: 200, contentType: 'application/json', body: character })
-        } else if (url.includes('/api/ladder')) {
-          await route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"offline"}' })
-        } else {
-          await route.abort()
-        }
-      })
-      if (!pobEngine) await page.route(/\/pob-calc\//, (route) => route.fulfill({ status: 404, body: '' }))
-      // Headless Chromium renders with SwiftShader, which auto effects read as Still; pin Full so every spec sees the
-      // full site. Only when nothing is stored, so a spec's own pick (and a reload after it) wins. See fx-tier.spec.
-      await page.addInitScript(() => {
-        try {
-          if (!localStorage.getItem('poe2-fx-tier')) localStorage.setItem('poe2-fx-tier', JSON.stringify({ v: 1, choice: 'full', auto: 'full' }))
-        } catch {}
-      })
+      await installOffline(page, pobEngine)
       await use(errors)
       expect(errors, 'console errors').toEqual([])
     },
