@@ -304,19 +304,19 @@ describe('CP-2: per-use vs continuous DPS', () => {
     expect(analyzeDps(await pobToCharModel(code)).primary).toMatchObject({ name: 'Storm Wave', useRates: null })
   })
 
-  it('labels Hollow Resonance (group 4) per use 66,832 and if used continuously 129,453', async () => {
+  it('labels Staggering Palm (group 12) per use 67,905 and if used continuously 98,649 (PoB 0.25.0; Hollow Resonance split 66,832 / 129,453 under 0.23.1)', async () => {
     // A code carries PlayerStats for its own main group only, so the variant also carries PoB's engine figures for
-    // group 4, read from the groups oracle (`reference/ninja-default/groups.oracle.json`, CP-7).
+    // group 12, read from the groups oracle (`reference/ninja-default/groups.oracle.json`, CP-7).
     const groups = JSON.parse(read('../reference/ninja-default/groups.oracle.json')) as { rows: { group: number; activeSkill: number; TotalDPS: number; CombinedDPS: number }[] }
-    const g4 = groups.rows.find((r) => r.group === 4 && r.activeSkill === 1)!
+    const g4 = groups.rows.find((r) => r.group === 12 && r.activeSkill === 1)!
     const xml = (await decodePobExport(code))
-      .replace('mainSocketGroup="15"', 'mainSocketGroup="4"')
+      .replace('mainSocketGroup="15"', 'mainSocketGroup="12"')
       .replace(/<PlayerStat stat="TotalDPS" value="[^"]*"\/>/, `<PlayerStat stat="TotalDPS" value="${g4.TotalDPS}"/>`)
       .replace(/<PlayerStat stat="CombinedDPS" value="[^"]*"\/>/, `<PlayerStat stat="CombinedDPS" value="${g4.CombinedDPS}"/>`)
     const primary = analyzeDps(snapshotToCharModel(readPobSnapshot(xml))).primary!
-    expect(primary.name).toBe('Hollow Resonance')
-    expect(Math.round(primary.useRates!.perUse)).toBe(66832)
-    expect(Math.round(primary.useRates!.continuous)).toBe(129453)
+    expect(primary.name).toBe('Staggering Palm')
+    expect(Math.round(primary.useRates!.perUse)).toBe(67905)
+    expect(Math.round(primary.useRates!.continuous)).toBe(98649)
     expect(USE_RATE_LABELS).toEqual({ perUse: 'per use', continuous: 'if used continuously' })
   })
 })

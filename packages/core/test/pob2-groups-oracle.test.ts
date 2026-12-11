@@ -44,10 +44,11 @@ const groupsPath = (file: string) => file.replace(/code\.txt$/, 'groups.oracle.j
 
 /**
  * Groups PoB folds into another group on its first calc (CalcSetup.lua mergedGroups / granted-skill cleanup), as
- * export index → PoB index of the group it computes them from. PoB2 0.23.1 (the release the code was written by)
- * folds none on ninja-default: every group is computed from its own index. A change here means PoB's merge rules changed.
+ * export index → PoB index of the group it computes them from. PoB2 0.23.1 (the release the codes were written by)
+ * folded none; PoB2 0.25.0 (the pin) folds groups 2, 16, 17 and 18 into groups 4, 2, 3 and 4 on both reference codes.
+ * A change here means PoB's merge rules changed.
  */
-const FOLDED: Record<number, number> = {}
+const FOLDED: Record<number, number> = { 2: 4, 16: 2, 17: 3, 18: 4 }
 
 const label = (file: string) => file.replace(/^.*\/test\//, '')
 
@@ -116,17 +117,17 @@ describe('PoB2 groups oracle (CP-7)', () => {
     const oracle = JSON.parse(readFileSync(here('./reference/ninja-default/groups.oracle.json'), 'utf8')) as GroupsOracle
     const row = (g: number, a = 1) => oracle.rows.find((r) => r.group === g && r.activeSkill === a)!
 
-    it('has 18 groups and 21 rows, Storm Wave at the code’s 186,706', () => {
+    it('has 18 groups and 21 rows, Storm Wave at the code’s 203,790 (PoB 0.25.0; 186,706 under 0.23.1)', () => {
       expect(oracle.groups).toBe(18)
       expect(oracle.rows).toHaveLength(21)
       expect(row(15)).toMatchObject({ skill: 'Storm Wave' })
-      expect(Math.round(row(15).TotalDPS!)).toBe(186706)
+      expect(Math.round(row(15).TotalDPS!)).toBe(203790)
     })
 
-    it('matches what poe.ninja showed for the other skills (Hollow Resonance 67k, Tempest Bell 47k, Whirling Assault 66k)', () => {
-      expect(Math.round(row(4).CombinedDPS! / 1000)).toBe(67)
-      expect(Math.round(row(6).CombinedDPS! / 1000)).toBe(47)
-      expect(Math.round(row(10).CombinedDPS! / 1000)).toBe(66)
+    it('reads the other skills as PoB 0.25.0 computes them (poe.ninja showed Hollow Resonance 67k, Tempest Bell 47k, Whirling Assault 66k under 0.23.1)', () => {
+      expect(Math.round(row(4).CombinedDPS! / 1000)).toBe(129)
+      expect(Math.round(row(6).CombinedDPS! / 1000)).toBe(51)
+      expect(Math.round(row(10).CombinedDPS! / 1000)).toBe(48)
     })
   })
 })

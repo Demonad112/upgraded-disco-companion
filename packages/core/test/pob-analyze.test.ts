@@ -20,8 +20,10 @@ describe('pobCodeGaps', () => {
     expect(what).toContain('per-skill damage')
     // Without breakdowns read from the code, no item is credited with a stat.
     expect(what).toContain('attribution')
-    // Ward is absent from the export, and absent is not zero.
-    expect(what).toContain('ward')
+    // PoB 0.25.0 exports Ward, so a code that carries it names no Ward gap; a code without it does, and absent is not zero.
+    expect(what).not.toContain('ward')
+    const { Ward: _ward, ...withoutWard } = stats
+    expect(pobCodeGaps(withoutWard).map((g) => g.what.toLowerCase()).join(' | ')).toContain('ward')
     for (const gap of gaps) expect(gap.why.length).toBeGreaterThan(20)
   })
 
