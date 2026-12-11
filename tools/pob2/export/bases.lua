@@ -6,8 +6,10 @@ local L = dofile(dir .. "/lib.lua")
 local out = L.header()
 
 local bases = L.object()
-for _, name in ipairs(L.sortedKeys(data.itemBases)) do
-	local b = data.itemBases[name]
+-- PoB2 >= 0.25.0 keys data.itemBases by metadata id and the display name is `.name`; the planner keys by name, as older
+-- pins did. A name shared by several bases takes PoB's own default (data.getItemBase: visible first, lowest level).
+for _, name in ipairs(L.sortedKeys(data.itemBasesByName)) do
+	local b = data.itemBasesByName[name][1]
 	bases[name] = {
 		type = b.type,
 		subType = b.subType,

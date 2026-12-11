@@ -5,49 +5,55 @@
         "skillPart": "",
         "source": "",
         "stat": "Storm Wave",
-        "value": 372908.0073172
+        "value": 408166.91606809
       },
       {
         "skillPart": "",
-        "source": "",
+        "source": "Hollow Resonance",
         "stat": "Hollow Resonance",
-        "value": 257307.7170699
+        "value": 255382.01279112
       },
       {
         "skillPart": "",
         "source": "",
         "stat": "Projectile",
-        "value": 196318.916726
+        "value": 213103.97586856
       },
       {
         "skillPart": "",
         "source": "",
         "stat": "Staggering Palm",
-        "value": 182200.70908634
+        "value": 197639.40887755
       },
       {
         "skillPart": "",
         "source": "",
         "stat": "Tempest Bell",
-        "value": 136694.41246367
+        "value": 148271.4112574
       },
       {
         "skillPart": "",
         "source": "",
         "stat": "Charged Shockwave",
-        "value": 91221.596029536
+        "value": 100101.22037526
       },
       {
         "skillPart": "",
         "source": "",
         "stat": "Whirling Assault",
-        "value": 89912.960855032
+        "value": 65306.610334189
       },
       {
         "skillPart": "",
         "source": "",
         "stat": "Falling Thunder",
-        "value": 27321.954753755
+        "value": 22967.648900535
+      },
+      {
+        "skillPart": "",
+        "source": "Storm Wave",
+        "stat": "Best Ignite DPS",
+        "value": 2748.8038735455
       },
       {
         "skillPart": "",
@@ -63,15 +69,9 @@
       },
       {
         "skillPart": "",
-        "source": "Storm Wave",
-        "stat": "Best Ignite DPS",
-        "value": 703.44766985408
-      },
-      {
-        "skillPart": "",
         "source": "",
         "stat": "Full DoT DPS",
-        "value": 363.72757666667
+        "value": 290.98206133333
       }
     ],
     "MinionStat": {},
@@ -79,16 +79,16 @@
       "AreaOfEffectRadiusMetres": 9.1,
       "Armour": 75,
       "AttackDodgeChance": 0,
-      "AverageBurstDamage": 219810.20177848,
-      "AverageDamage": 219810.20177848,
-      "ChaosMaximumHitTaken": 8003,
+      "AverageBurstDamage": 240593.5255338,
+      "AverageDamage": 240593.5255338,
+      "ChaosMaximumHitTaken": 7086,
       "ChaosResist": 53,
       "ChaosResistOverCap": 0,
-      "ColdMaximumHitTaken": 22500,
+      "ColdMaximumHitTaken": 20626,
       "ColdResist": 80,
       "ColdResistOverCap": 59,
-      "CombinedDPS": 373611.45498705,
-      "CritChance": 91.49712,
+      "CombinedDPS": 410915.71994163,
+      "CritChance": 91.5,
       "CritMultiplier": 4.01,
       "CullingDPS": 0,
       "Darkness": 0,
@@ -106,23 +106,27 @@
       "EnduranceCharges": 0,
       "EnduranceChargesMax": 3,
       "EnergyShield": 2827,
+      "EnergyShieldLeechAmountTotal": 0,
+      "EnergyShieldLeechDuration": 1,
       "EnergyShieldLeechGainRate": 0,
       "EnergyShieldRecoveryCap": 2827,
       "EnergyShieldRegenRecovery": 0,
       "EvadeChance": 44,
       "Evasion": 7407,
-      "FireMaximumHitTaken": 18482,
+      "FireMaximumHitTaken": 16943,
       "FireResist": 75,
       "FireResistOverCap": 12,
       "FrenzyCharges": 0,
       "FrenzyChargesMax": 3,
-      "FullDPS": 1357618.3593185,
-      "FullDotDPS": 1067.1752465207,
+      "FullDPS": 1416643.9001781,
+      "FullDotDPS": 3039.7859348788,
       "HitChance": 100,
-      "IgniteDPS": 703.44766985408,
+      "IgniteDPS": 2748.8038735455,
       "Int": 119,
       "Life": 1494,
       "LifeCost": 0,
+      "LifeLeechAmountTotal": 0,
+      "LifeLeechDuration": 1,
       "LifeLeechGainRate": 0,
       "LifePerSecondCost": 0,
       "LifePercentCost": 0,
@@ -131,12 +135,14 @@
       "LifeRegenRecovery": 0,
       "LifeUnreserved": 1494,
       "LifeUnreservedPercent": 100,
-      "LightningMaximumHitTaken": 19167,
+      "LightningMaximumHitTaken": 17570,
       "LightningResist": 76,
       "LightningResistOverCap": 54,
       "MainHandAccuracy": 1695,
       "Mana": 790,
       "ManaCost": 97,
+      "ManaLeechAmountTotal": 0,
+      "ManaLeechDuration": 1,
       "ManaLeechGainRate": 0,
       "ManaPerSecondCost": 164.5605,
       "ManaPercentCost": 0,
@@ -147,10 +153,10 @@
       "MeleeEvadeChance": 44,
       "MovementSpeedWhileUsingSkill": 0.12834,
       "PhysicalDamageReduction": 1,
-      "PhysicalMaximumHitTaken": 5182,
+      "PhysicalMaximumHitTaken": 4751,
       "PowerCharges": 5,
       "PowerChargesMax": 5,
-      "PreEffectiveCritChance": 91.49712,
+      "PreEffectiveCritChance": 91.5,
       "PresenceRadiusMetres": 4,
       "ProjectileEvadeChance": 44,
       "Rage": 20,
@@ -175,80 +181,93 @@
       "SpiritUnreserved": 10,
       "SpiritUnreservedPercent": 6.8027210884354,
       "Str": 92,
-      "TotalDPS": 372908.0073172,
+      "TotalDPS": 408166.91606809,
       "TotalDot": 0,
-      "TotalDotDPS": 703.44766985408,
-      "TotalEHP": 20451.924909954,
+      "TotalDotDPS": 2748.8038735455,
+      "TotalEHP": 18627.321250446,
       "Tribute": 0,
-      "WithBleedDPS": 372908.0073172,
-      "WithIgniteDPS": 373611.45498705,
-      "WithPoisonDPS": 372908.0073172
+      "Ward": 423,
+      "WardCost": 0,
+      "WardPerSecondCost": 0,
+      "WardPercentCost": 0,
+      "WardRegenRecovery": 21.2,
+      "WithBleedDPS": 408166.91606809,
+      "WithIgniteDPS": 410915.71994163,
+      "WithPoisonDPS": 408166.91606809
     }
   },
   "fullDpsSkills": [
     {
       "count": 1,
-      "dps": 372908.0073172,
+      "dps": 408166.91606809,
       "name": "Storm Wave",
       "skillPart": "",
       "source": "",
-      "value": 372908.0073172
+      "value": 408166.91606809
     },
     {
       "count": 1,
-      "dps": 257307.7170699,
+      "dps": 255382.01279112,
       "name": "Hollow Resonance",
       "skillPart": "",
-      "source": "",
-      "value": 257307.7170699
+      "source": "Hollow Resonance",
+      "value": 255382.01279112
     },
     {
       "count": 1,
-      "dps": 196318.916726,
+      "dps": 213103.97586856,
       "name": "Projectile",
       "skillPart": "",
       "source": "",
-      "value": 196318.916726
+      "value": 213103.97586856
     },
     {
       "count": 1,
-      "dps": 182200.70908634,
+      "dps": 197639.40887755,
       "name": "Staggering Palm",
       "skillPart": "",
       "source": "",
-      "value": 182200.70908634
+      "value": 197639.40887755
     },
     {
       "count": 1,
-      "dps": 136694.41246367,
+      "dps": 148271.4112574,
       "name": "Tempest Bell",
       "skillPart": "",
       "source": "",
-      "value": 136694.41246367
+      "value": 148271.4112574
     },
     {
       "count": 1,
-      "dps": 91221.596029536,
+      "dps": 100101.22037526,
       "name": "Charged Shockwave",
       "skillPart": "",
       "source": "",
-      "value": 91221.596029536
+      "value": 100101.22037526
     },
     {
       "count": 1,
-      "dps": 89912.960855032,
+      "dps": 65306.610334189,
       "name": "Whirling Assault",
       "skillPart": "",
       "source": "",
-      "value": 89912.960855032
+      "value": 65306.610334189
     },
     {
       "count": 1,
-      "dps": 27321.954753755,
+      "dps": 22967.648900535,
       "name": "Falling Thunder",
       "skillPart": "",
       "source": "",
-      "value": 27321.954753755
+      "value": 22967.648900535
+    },
+    {
+      "count": 1,
+      "dps": 2748.8038735455,
+      "name": "Best Ignite DPS",
+      "skillPart": "",
+      "source": "Storm Wave",
+      "value": 2748.8038735455
     },
     {
       "count": 1,
@@ -268,39 +287,31 @@
     },
     {
       "count": 1,
-      "dps": 703.44766985408,
-      "name": "Best Ignite DPS",
-      "skillPart": "",
-      "source": "Storm Wave",
-      "value": 703.44766985408
-    },
-    {
-      "count": 1,
-      "dps": 363.72757666667,
+      "dps": 290.98206133333,
       "name": "Full DoT DPS",
       "skillPart": "",
       "source": "",
-      "value": 363.72757666667
+      "value": 290.98206133333
     }
   ],
   "loadError": null,
-  "pinCommit": "7d6f530cbdab20389ff8bc6ba97a37ac27f74e41",
-  "pobVersion": "0.23.1",
+  "pinCommit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
+  "pobVersion": "0.25.0",
   "stats": {
     "AreaOfEffectRadiusMetres": 9.1,
     "Armour": 75,
     "AttackDodgeChance": 0,
-    "AverageBurstDamage": 219810.20177848,
-    "AverageDamage": 219810.20177848,
-    "ChaosMaximumHitTaken": 8003,
+    "AverageBurstDamage": 240593.5255338,
+    "AverageDamage": 240593.5255338,
+    "ChaosMaximumHitTaken": 7086,
     "ChaosResist": 53,
     "ChaosResistOverCap": 0,
-    "ColdMaximumHitTaken": 22500,
+    "ColdMaximumHitTaken": 20626,
     "ColdResist": 80,
     "ColdResistOverCap": 59,
-    "CombinedAvg": 372908.0073172,
-    "CombinedDPS": 373611.45498705,
-    "CritChance": 91.49712,
+    "CombinedAvg": 408166.91606809,
+    "CombinedDPS": 410915.71994163,
+    "CritChance": 91.5,
     "CritMultiplier": 4.01,
     "CullingDPS": 0,
     "Darkness": 0,
@@ -318,24 +329,28 @@
     "EnduranceCharges": 0,
     "EnduranceChargesMax": 3,
     "EnergyShield": 2827,
+    "EnergyShieldLeechAmountTotal": 0,
+    "EnergyShieldLeechDuration": 1,
     "EnergyShieldLeechGainRate": 0,
     "EnergyShieldRecoveryCap": 2827,
     "EnergyShieldRegenRecovery": 0,
     "EvadeChance": 44,
     "Evasion": 7407,
-    "FireMaximumHitTaken": 18482,
+    "FireMaximumHitTaken": 16943,
     "FireResist": 75,
     "FireResistOverCap": 12,
     "FrenzyCharges": 0,
     "FrenzyChargesMax": 3,
-    "FullDPS": 1357618.3593185,
-    "FullDotDPS": 1067.1752465207,
+    "FullDPS": 1416643.9001781,
+    "FullDotDPS": 3039.7859348788,
     "HitChance": 100,
-    "IgniteDPS": 703.44766985408,
-    "IgniteDamage": 2813.7906794163,
+    "IgniteDPS": 2748.8038735455,
+    "IgniteDamage": 10995.215494182,
     "Int": 119,
     "Life": 1494,
     "LifeCost": 0,
+    "LifeLeechAmountTotal": 0,
+    "LifeLeechDuration": 1,
     "LifeLeechGainRate": 0,
     "LifePerSecondCost": 0,
     "LifePercentCost": 0,
@@ -344,12 +359,14 @@
     "LifeRegenRecovery": 0,
     "LifeUnreserved": 1494,
     "LifeUnreservedPercent": 100,
-    "LightningMaximumHitTaken": 19167,
+    "LightningMaximumHitTaken": 17570,
     "LightningResist": 76,
     "LightningResistOverCap": 54,
     "MainHand.Accuracy": 1695,
     "Mana": 790,
     "ManaCost": 97,
+    "ManaLeechAmountTotal": 0,
+    "ManaLeechDuration": 1,
     "ManaLeechGainRate": 0,
     "ManaPerSecondCost": 164.5605,
     "ManaPercentCost": 0,
@@ -360,10 +377,10 @@
     "MeleeEvadeChance": 44,
     "MovementSpeedWhileUsingSkill": 0.12834,
     "PhysicalDamageReduction": 1,
-    "PhysicalMaximumHitTaken": 5182,
+    "PhysicalMaximumHitTaken": 4751,
     "PowerCharges": 5,
     "PowerChargesMax": 5,
-    "PreEffectiveCritChance": 91.49712,
+    "PreEffectiveCritChance": 91.5,
     "PresenceRadiusMetres": 4,
     "ProjectileEvadeChance": 44,
     "Rage": 20,
@@ -388,13 +405,18 @@
     "SpiritUnreserved": 10,
     "SpiritUnreservedPercent": 6.8027210884354,
     "Str": 92,
-    "TotalDPS": 372908.0073172,
+    "TotalDPS": 408166.91606809,
     "TotalDot": 0,
-    "TotalDotDPS": 703.44766985408,
-    "TotalEHP": 20451.924909954,
+    "TotalDotDPS": 2748.8038735455,
+    "TotalEHP": 18627.321250446,
     "Tribute": 0,
-    "WithBleedDPS": 372908.0073172,
-    "WithIgniteDPS": 373611.45498705,
-    "WithPoisonDPS": 372908.0073172
+    "Ward": 423,
+    "WardCost": 0,
+    "WardPerSecondCost": 0,
+    "WardPercentCost": 0,
+    "WardRegenRecovery": 21.2,
+    "WithBleedDPS": 408166.91606809,
+    "WithIgniteDPS": 410915.71994163,
+    "WithPoisonDPS": 408166.91606809
   }
 }
