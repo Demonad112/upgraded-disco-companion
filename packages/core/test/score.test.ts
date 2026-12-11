@@ -140,7 +140,7 @@ describe('offence is never graded against invented thresholds', () => {
     // better than the evidence allowed.
     const withSample = assessBuild({ defense: perfect, dps, ladder: ladder() })
     expect(withSample.tier).toBe('B')
-    expect(withSample.score).toBe(0.65)
+    expect(withSample.score).toBe(0.66)
   })
 
   it('does not punish for the missing half either', () => {
@@ -159,7 +159,7 @@ describe('offence is never graded against invented thresholds', () => {
     expect(strong.strengths.some((s) => s.includes('upper quarter of the top 100 Deadeyes'))).toBe(true)
 
     const weak = assessBuild({ defense, dps, ladder: ladder() })
-    expect(weak.offence).toBe(0.15)
+    expect(weak.offence).toBe(0.16)
     expect(weak.weaknesses.some((w) => w.text.includes('below every quartile'))).toBe(true)
   })
 

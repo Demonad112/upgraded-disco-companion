@@ -77,7 +77,7 @@ describe('analysing a converted code', () => {
 
   it('agrees with poe.ninja on the survivability headline and pools', () => {
     // PoB's own PlayerStats for the main code: physical is the lowest maximum hit.
-    expect(fromCode.defense.lowestMaximumHit).toBe(5182)
+    expect(fromCode.defense.lowestMaximumHit).toBe(4751)
     expect(fromCode.defense.lowestMaximumHitType).toBe('physical')
     expect(fromCode.defense.life).toBe(ninja.defense.life)
     expect(fromCode.defense.energyShield).toBe(ninja.defense.energyShield)

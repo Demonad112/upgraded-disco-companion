@@ -58,6 +58,10 @@ The build scripts in `packages/data/scripts/` read that JSON and take the revisi
 
 **After `pob2:bump`:** rebuild all four artifacts with `npm run build:pob -w @poe2/data` (or `build:mod-tiers:pob`, `build:pob-skills`, `build:tree:pob`), review the diff of `packages/data/generated/`, then `npx vitest run -u` in `packages/core` if a golden moves. `scripts/pob2/data-stamp.test.mjs` fails when `PIN.json` moves without the data.
 
+## Re-saving the reference codes after a calc-changing bump
+
+A reference code carries the PlayerStats of the PoB that wrote it, so after a bump whose calc changed (v0.23.1 to v0.25.0 moved TotalDPS 186,706 to 203,790) `pob2:oracle` no longer reproduces them. `node scripts/pob2/resave.mjs --all` (or `<name>...`) asks the pinned PoB for what it would save (`tools/pob2/resave.lua`, `build:SaveDB`) and splices only the `<PlayerStat>`/`<MinionStat>`/`<FullDPSSkill>` block into the original XML, then re-encodes. Everything else in the code (items, tree, skill groups, config) stays byte-identical; a full SaveDB round-trip is not used because PoB prunes empty groups and renumbers `mainSocketGroup`. Then `npm run pob2:oracle`, `npm run decode:reference`, review. The re-saved code is not the owner's original export: say so in `packages/core/test/reference/README.md`.
+
 ## League rollover
 
 At a league start the owner pastes a new reference code. Order matters: the pin must be the release that wrote the code, or the oracle stops matching.

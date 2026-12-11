@@ -7,9 +7,12 @@ hand-written endgame guide content lives in `apps/web/src/data`.
 
 `mod-tiers.json`, `bases.json`, `pob-skills.json`, `skill-levels.json` and `passive-tree.json` are
 built from the **vendored Path of Building 2** (`vendor/pob2`, the owner's fork
-pinned in `vendor/pob2/PIN.json`): the v0.23.1 release commit `7d6f530` (2026-07-28),
-tree `0_5`. `version.json` says game patch 0.5.5, but this release predates 0.5.5 (2026-09-04): the pin
-follows the PoB release the codes are written by (`docs/POB2-SYNC.md`), so the data is that release's. They are not parsed out of PoB's Lua text.
+pinned in `vendor/pob2/PIN.json`): the v0.25.0 release commit `9a094f8` (2026-12-11),
+tree `1_0` (the PoE2 1.0 passive tree). `version.json` says game patch 1.0.0. **Only the passive tree is 1.0 data**:
+PoB2 0.25.0 still ships the 0.5.5 mod, base-item, gem and constants export (last export commit `49e9392`,
+2026-09-10), so `mod-tiers.json`, `bases.json`, `pob-skills.json`, `skill-levels.json` and `utility-mods.json` are 0.5.5
+data under a 1.0 tree and a 1.0 calc. Do not read them as confirmed 1.0 values; they move when PoB ships a 1.0 export.
+The pin follows the PoB release the codes are written by (`docs/POB2-SYNC.md`), so the data is that release's. They are not parsed out of PoB's Lua text.
 `tools/pob2/export/*.lua` load PoB headless and dump the tables PoB itself uses,
 and the build scripts read that JSON ([How the PoB artifacts are built](#how-the-pob-artifacts-are-built)).
 The earlier `mod-tiers.json` and `bases.json` came from PathOfBuilding-PoE2

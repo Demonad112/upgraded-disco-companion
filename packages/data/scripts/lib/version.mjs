@@ -16,7 +16,7 @@ import { pin, pobCommit, pobCommitDate, pobCommitShort, pobSource } from './pob.
  * The game patch the pinned PoB2 data was exported for. Bump it with `npm run pob2:bump` when PoB's data moves to a
  * new patch. `writeDataVersion` refuses a patch that does not extend PoB's tree version ("0.5.5" is tree "0_5").
  */
-export const GAME_PATCH = '0.5.5'
+export const GAME_PATCH = '1.0.0'
 
 /** Every artifact built from PoB's data; each is rebuilt by `npm run build:pob -w @poe2/data`. */
 export const POB_ARTIFACTS = ['mod-tiers.json', 'bases.json', 'pob-skills.json', 'skill-levels.json', 'passive-tree.json', 'utility-mods.json']

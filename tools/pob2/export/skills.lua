@@ -33,7 +33,11 @@ local function idsIn(file)
 			ids[#ids + 1] = id
 		end,
 	})
-	LoadModule("Data/Skills/" .. file, into, stub, stub, stub)
+	-- PoB2 >= 0.25.0 skill files return `function(skills, mod, flag, skill)`; older ones read the arguments via `...`.
+	local loaded = LoadModule("Data/Skills/" .. file, into, stub, stub, stub)
+	if type(loaded) == "function" then
+		loaded(into, stub, stub, stub)
+	end
 	return ids
 end
 

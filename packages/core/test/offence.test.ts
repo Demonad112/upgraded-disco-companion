@@ -206,8 +206,8 @@ describe('the damage-over-time rule', () => {
   })
 
   it('stays silent on a hit-driven build', () => {
-    // The reference character's damage is 99.7% hits.
-    expect(dotShare(dps.primary!)).toBeLessThan(0.01)
+    // PoB 0.25.0 computes the reference character's damage as 98.7% hits (99.7% under 0.23.1).
+    expect(dotShare(dps.primary!)).toBeLessThan(0.02)
     expect(dotArchetypeRule(ctx)).toHaveLength(0)
   })
 })

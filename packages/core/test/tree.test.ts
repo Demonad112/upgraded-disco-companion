@@ -26,9 +26,9 @@ const resolved = resolveAllocation(tree, allocation)
 
 describe('tree data', () => {
   it('loads every node and edge', () => {
-    // PoB's own tree (vendor/pob2 at the v0.23.1 release, `npm run build:tree:pob`) without its decorative OnlyImage nodes.
-    expect(tree.size).toBe(4544)
-    expect([...tree.edgePairs()]).toHaveLength(5185)
+    // PoB's own tree (vendor/pob2 at the v0.25.0 release, tree 1_0, `npm run build:tree:pob`) without its decorative OnlyImage nodes.
+    expect(tree.size).toBe(4987)
+    expect([...tree.edgePairs()]).toHaveLength(5695)
   })
 
   it('treats connections as undirected', () => {
@@ -42,20 +42,20 @@ describe('tree data', () => {
 
   it('classifies node kinds', () => {
     const all = [...tree.allNodes()]
-    expect(all.filter((n) => n.kind === NODE_KIND.notable)).toHaveLength(1192)
-    expect(all.filter((n) => n.kind === NODE_KIND.keystone)).toHaveLength(33)
-    // PoB's Socket nodes: the 12 plain sockets, the Sinister sockets and Zarokh's Gift.
-    expect(all.filter((n) => n.kind === NODE_KIND.jewel)).toHaveLength(18)
+    expect(all.filter((n) => n.kind === NODE_KIND.notable)).toHaveLength(1326)
+    expect(all.filter((n) => n.kind === NODE_KIND.keystone)).toHaveLength(38)
+    // PoB's Socket nodes in the 1_0 tree (18 in 0_5: 12 plain sockets, the Sinister sockets and Zarokh's Gift).
+    expect(all.filter((n) => n.kind === NODE_KIND.jewel)).toHaveLength(66)
     expect(all.filter((n) => n.kind === NODE_KIND.start)).toHaveLength(6)
   })
 
-  it("tags ascendancy nodes with PoB's ascendancy name, covering all 22 ascendancies", () => {
+  it("tags ascendancy nodes with PoB's ascendancy name, covering all 26 ascendancies", () => {
     // PoB names the ascendancy on every wheel node, and the graph is a single
     // connected component, so structure alone could not identify them.
     const ascendancyNodes = [...tree.allNodes()].filter((n) => n.ascendancy !== null)
-    expect(ascendancyNodes).toHaveLength(429)
-    expect(ascendancyNodes.filter((n) => n.isAscendancyClassNode)).toHaveLength(22)
-    expect(tree.ascendancies).toHaveLength(22)
+    expect(ascendancyNodes).toHaveLength(506)
+    expect(ascendancyNodes.filter((n) => n.isAscendancyClassNode)).toHaveLength(26)
+    expect(tree.ascendancies).toHaveLength(26)
     expect(tree.ascendancies).toContain('Deadeye')
     expect(tree.node(30)).toMatchObject({ name: 'Gathering Winds', ascendancy: 'Deadeye', kind: NODE_KIND.notable })
   })

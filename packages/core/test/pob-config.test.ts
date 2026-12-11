@@ -152,7 +152,7 @@ describe('through the full analysis', () => {
   it('carries the config alongside the stats it qualifies', async () => {
     const analysis = await analyzeCharacter(raw, { tree })
     expect(analysis.pobConfig).toEqual(config)
-    expect(analysis.pobStats?.TotalDPS).toBeCloseTo(186706.45241768, 1)
+    expect(analysis.pobStats?.TotalDPS).toBeCloseTo(203789.78828433, 1)
   })
 
   it('caveats the damage figure only because poe.ninja and PoB agree on it', async () => {

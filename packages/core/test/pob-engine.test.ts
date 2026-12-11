@@ -49,10 +49,10 @@ describe('applyPobEngine on the reference code', () => {
 
     const calc = model.skills!.flatMap((s) => s.dps ?? []).filter((d) => d.provenance === 'pob-calc')
     const byName = Object.fromEntries(calc.map((d) => [d.name, d]))
-    expect(byName['Hollow Resonance']!.dps).toBeCloseTo(129453, -1)
-    expect(byName['Tempest Bell']!.dps).toBeCloseTo(46754, -1)
+    expect(byName['Hollow Resonance']!.dps).toBeCloseTo(127858, -1)
+    expect(byName['Tempest Bell']!.dps).toBeCloseTo(50527, -1)
     // A group's second active skill becomes its own entry (Charged Staff → Charged Shockwave; Cast on Critical → Profane Ritual).
-    expect(byName['Charged Shockwave']!.dps).toBeCloseTo(45425, -1)
+    expect(byName['Charged Shockwave']!.dps).toBeCloseTo(49738, -1)
     expect(byName['Profane Ritual']!.dotDps).toBeGreaterThan(0)
     // Zero-damage rows (heralds, Spear Throw) add nothing.
     expect(byName['Herald of Thunder']).toBeUndefined()
@@ -60,7 +60,7 @@ describe('applyPobEngine on the reference code', () => {
     expect(note.splitsAdded).toBeGreaterThan(5)
     expect(note.agreement!.checked).toBeGreaterThan(100)
     expect(note.agreement!.matched).toBe(note.agreement!.checked)
-    expect(note.pobVersion).toBe('0.23.1')
+    expect(note.pobVersion).toBe('0.25.0')
   })
 
   it('a build PoB could not load adds nothing and says why', async () => {
@@ -131,7 +131,7 @@ describe('fetchPobEngine', () => {
     const f = ok({ ...ENGINE, ms: 10, cached: false })
     const r = await fetchPobEngine(` ${CODE}\n`, { baseUrl: 'https://e.example/', fetch: f })
     expect(f).toHaveBeenCalledWith('https://e.example/calc', expect.objectContaining({ method: 'POST', body: JSON.stringify({ code: CODE }) }))
-    expect(r.pobVersion).toBe('0.23.1')
+    expect(r.pobVersion).toBe('0.25.0')
     expect(r.ms).toBe(10)
   })
 

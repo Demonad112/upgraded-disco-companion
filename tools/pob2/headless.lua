@@ -124,6 +124,11 @@ function M.load(xml)
 	return nil
 end
 
+-- The XML PoB would write on Save right now (PlayerStat/MinionStat/FullDPSSkill recomputed). Call after a successful load.
+function M.saveXml()
+	return build:SaveDB("x")
+end
+
 -- JSON-safe scalar: numbers stay numbers unless non-finite (then "inf"/"-inf"/"nan"); strings and booleans as is.
 local function scalar(v)
 	local t = type(v)

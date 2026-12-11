@@ -20,8 +20,8 @@ describe('readDataVersion', () => {
   it('parses the shipped generated/version.json', () => {
     const v = readDataVersion(versionJson)
     expect(v).not.toBeNull()
-    expect(v!.gameVersion).toBe('0.5.5')
-    expect(v!.dataRevision).toMatch(/^0\.5\.5/)
+    expect(v!.gameVersion).toBe('1.0.0')
+    expect(v!.dataRevision).toMatch(/^1\.0\.0/)
     expect(v!.extractedAt).toMatch(/^\d{4}-\d{2}-\d{2}/)
   })
   it('returns null for malformed input and defaults a missing game version', () => {
